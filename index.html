@@ -1,478 +1,16 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Dashboard BI - GlobalMart Retail Inc.</title>
+
+  <link rel="stylesheet" href="css/style.css">
+
   <script src="https://d3js.org/d3.v7.min.js"></script>
-  <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
-      margin: 0;
-      background: #f7faf7;
-      color: #3f4a43;
-      line-height: 1.45;
-    }
-
-    /* Layout Utama: Sidebar Kiri + Konten Kanan */
-    .layout {
-      display: flex;
-      min-height: 100vh;
-    }
-
-    /* Sidebar */
-    .sidebar {
-      width: 245px;
-      flex-shrink: 0;
-      background: linear-gradient(180deg, #64836f 0%, #4f6f5b 100%);
-      color: #f9fdf9;
-      padding: 22px 14px;
-      display: flex;
-      flex-direction: column;
-      position: sticky;
-      top: 0;
-      height: 100vh;
-    }
-
-    .brand {
-      padding: 4px 10px 18px;
-      border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-      margin-bottom: 16px;
-    }
-
-    .brand h2 {
-      margin: 0;
-      font-size: 18px;
-      color: #f6ceda;
-      line-height: 1.25;
-      font-weight: 700;
-    }
-
-    .nav-label {
-      font-size: 11px;
-      text-transform: uppercase;
-      letter-spacing: 0.9px;
-      color: #f6ceda;
-      padding: 2px 10px 9px;
-      margin-bottom: 2px;
-      border-bottom: 1px solid rgba(246, 206, 218, 0.45);
-      font-weight: 800;
-    }
-
-    .nav-menu {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .nav-btn {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      width: 100%;
-      text-align: left;
-      background: transparent;
-      border: 1px solid transparent;
-      color: #edf5ef;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13.5px;
-      font-weight: 500;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-
-    .nav-btn:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #ffffff;
-    }
-
-    .nav-btn.active {
-      background: #f6ceda;
-      color: #70505a;
-      font-weight: 600;
-      box-shadow: 0 4px 10px rgba(103, 74, 84, 0.16);
-    }
-
-    /* Konten Kanan */
-    .main {
-      flex: 1;
-      min-width: 0;
-      padding: 22px 26px 32px;
-      max-width: 1140px;
-    }
-
-    /* Header Konten */
-    .page-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      gap: 12px;
-      flex-wrap: wrap;
-      margin-bottom: 14px;
-    }
-
-    .page-header h1 {
-      margin: 0 0 3px;
-      font-size: 22px;
-      color: #52695a;
-    }
-
-    .page-header p {
-      margin: 0;
-      font-size: 13.5px;
-      color: #7b897f;
-    }
-
-    .badge-filter {
-      font-size: 12px;
-      padding: 5px 11px;
-      border-radius: 999px;
-      background: #fdeaf0;
-      color: #9a6070;
-      font-weight: 600;
-      border: 1px solid #f3ceda;
-    }
-
-    /* Filter Bar */
-    #filter-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px 14px;
-      align-items: center;
-      background: #ffffff;
-      padding: 11px 15px;
-      border-radius: 9px;
-      border: 1px solid #dde8df;
-      margin-bottom: 16px;
-    }
-
-    #filter-bar label {
-      font-size: 13px;
-      font-weight: 500;
-      color: #334155;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    select,
-    button {
-      font-family: inherit;
-      padding: 6px 10px;
-      font-size: 13px;
-      border: 1px solid #d7e2da;
-      border-radius: 6px;
-      background: #ffffff;
-      color: #526159;
-      cursor: pointer;
-      outline: none;
-      transition: all 0.15s ease;
-    }
-
-    select:focus,
-    button:focus {
-      border-color: #dba4b5;
-      box-shadow: 0 0 0 2px rgba(219, 164, 181, 0.18);
-    }
-
-    button#reset {
-      background: #edf4ef;
-      color: #5e7465;
-      font-weight: 600;
-      margin-left: auto;
-    }
-
-    button#reset:hover {
-      background: #e3eee6;
-      color: #4e6355;
-    }
-
-    /* Error Box */
-    #loadError {
-      background: #fee2e2;
-      color: #991b1b;
-      border: 1px solid #fecaca;
-      padding: 14px 16px;
-      border-radius: 8px;
-      margin-bottom: 16px;
-      font-size: 13.5px;
-    }
-
-    /* KPI Cards */
-    #kpi {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-      gap: 12px;
-      margin-bottom: 16px;
-    }
-
-    .kartu {
-      background: linear-gradient(135deg, #eef6f0 0%, #dfeee5 100%);
-      color: #4f6657;
-      padding: 15px 18px;
-      border-radius: 10px;
-      border-left: 5px solid #91b09b;
-      box-shadow: 0 4px 10px rgba(89, 120, 101, 0.08);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      min-height: 112px;
-    }
-
-    .kartu.teal {
-      background: linear-gradient(135deg, #fff1f5 0%, #f8dde6 100%);
-      color: #765c66;
-      border-left-color: #ddaabd;
-    }
-
-    .kartu-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 6px;
-    }
-
-    .kartu .nama {
-      font-size: 12.5px;
-      font-weight: 600;
-      letter-spacing: 0.2px;
-      opacity: 0.92;
-    }
-
-    .pill-target {
-      font-size: 10.5px;
-      font-weight: 700;
-      padding: 2px 7px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .pill-target.ok {
-      background: #dcecdf;
-      color: #55735f;
-    }
-
-    .pill-target.warn {
-      background: #f7dae2;
-      color: #9a6675;
-    }
-
-    .kartu .nilai {
-      font-size: 28px;
-      font-weight: 700;
-      line-height: 1.15;
-      margin-bottom: 6px;
-      font-feature-settings: "tnum";
-    }
-
-    .kartu .detail {
-      font-size: 11.5px;
-      opacity: 0.84;
-      padding-top: 6px;
-      border-top: 1px solid rgba(92, 112, 99, 0.13);
-    }
-
-    /* Info catatan ringan */
-    .note-box {
-      background: #ffffff;
-      border: 1px solid #ecd9df;
-      border-left: 4px solid #deaabd;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-size: 12.5px;
-      color: #334155;
-      margin-bottom: 14px;
-    }
-
-    /* Baris Grafik */
-    .baris-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-
-    .baris-7-5 {
-      display: grid;
-      grid-template-columns: 7fr 5fr;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-
-    .baris-1 {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 14px;
-      margin-bottom: 14px;
-    }
-
-    .chart-box {
-      background: #ffffff;
-      border: 1px solid #dde8df;
-      border-radius: 9px;
-      padding: 14px 16px;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.03);
-    }
-
-    .chart-head {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-start;
-      gap: 8px;
-      margin-bottom: 8px;
-    }
-
-    .chart-head h3 {
-      margin: 0 0 2px;
-      font-size: 14.5px;
-      color: #52695a;
-    }
-
-    .chart-head small {
-      font-size: 11.5px;
-      color: #7b897f;
-    }
-
-    .toggle-group {
-      display: inline-flex;
-      background: #edf4ef;
-      padding: 3px;
-      border-radius: 6px;
-      gap: 2px;
-      flex-shrink: 0;
-    }
-
-    .toggle-btn {
-      border: none;
-      background: transparent;
-      padding: 4px 9px;
-      font-size: 11.5px;
-      font-weight: 600;
-      color: #718076;
-      border-radius: 4px;
-    }
-
-    .toggle-btn.active {
-      background: #f9edf1;
-      color: #765c66;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
-    }
-
-    svg {
-      display: block;
-      width: 100%;
-      height: auto;
-      overflow: visible;
-    }
-
-    .clickable {
-      cursor: pointer;
-    }
-
-    .axis text {
-      fill: #718076;
-      font-size: 11px;
-    }
-
-    .axis path,
-    .axis line {
-      stroke: #d7e2da;
-    }
-
-    .grid line {
-      stroke: #edf2ee;
-      stroke-dasharray: 3, 3;
-    }
-
-    .grid path {
-      display: none;
-    }
-
-    .target-line {
-      stroke: #c8889b;
-      stroke-width: 1.5;
-      stroke-dasharray: 5, 4;
-    }
-
-    .target-label {
-      fill: #a86c7d;
-      font-size: 10.5px;
-      font-weight: 700;
-    }
-
-    .legenda {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      justify-content: center;
-      margin-top: 8px;
-      font-size: 12px;
-    }
-
-    .legenda span.item {
-      display: inline-flex;
-      align-items: center;
-      gap: 5px;
-      padding: 3px 8px;
-      border-radius: 5px;
-      background: #fbfcfb;
-      border: 1px solid #e8efe9;
-    }
-
-    .dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 2px;
-      display: inline-block;
-    }
-
-    /* Tooltip */
-    #tooltip {
-      position: absolute;
-      opacity: 0;
-      background: rgba(82, 105, 90, 0.95);
-      color: #ffffff;
-      padding: 8px 12px;
-      border-radius: 6px;
-      font-size: 12px;
-      pointer-events: none;
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.22);
-      line-height: 1.45;
-      z-index: 200;
-      transition: opacity 0.12s ease;
-    }
-
-    /* Responsif Layar Kecil */
-    @media (max-width: 960px) {
-      .layout {
-        flex-direction: column;
-      }
-      .sidebar {
-        width: 100%;
-        height: auto;
-        position: static;
-        padding: 14px 16px;
-      }
-      .nav-menu {
-        flex-direction: row;
-        flex-wrap: wrap;
-      }
-      .nav-btn {
-        width: auto;
-      }
-      .baris-2,
-      .baris-7-5 {
-        grid-template-columns: 1fr;
-      }
-    }
-  </style>
 </head>
+
 <body>
   <div class="layout">
     <!-- Sidebar Navigasi -->
@@ -483,8 +21,8 @@
         </div>
 
         <div class="nav-label">Menu Analisis</div>
-        <nav class="nav-menu" aria-label="Navigasi Halaman Dashboard">
-          <button class="nav-btn active" data-tab="ringkasan">Ringkasan Umum</button>
+        <nav class="nav-menu" aria-label="Navigasi halaman dashboard">
+          <button class="nav-btn active" data-tab="ringkasan" aria-current="page">Ringkasan Umum</button>
           <button class="nav-btn" data-tab="transaksi">Transaksi &amp; Profit</button>
           <button class="nav-btn" data-tab="pemasaran">Pemasaran</button>
           <button class="nav-btn" data-tab="operasional">Retur &amp; Operasional</button>
@@ -495,17 +33,14 @@
     <!-- Area Konten Utama -->
     <main class="main">
       <header class="page-header">
-        <div>
-          <h1 id="pageTitle">Ringkasan Umum Performa Bisnis</h1>
-          <p id="pageDesc">Gambaran singkat pendapatan, margin laba, penyelesaian pesanan, dan efisiensi iklan.</p>
-        </div>
-        <span id="badgeFilter" class="badge-filter">Menampilkan: Semua Data</span>
+        <h1 id="pageTitle">Ringkasan Umum Performa Bisnis</h1>
+        <p id="pageDesc">Gambaran singkat pendapatan, margin laba, penyelesaian pesanan, dan efisiensi iklan.</p>
       </header>
 
-      <!-- Filter Bar Simpel -->
-      <section id="filter-bar" aria-label="Filter Dashboard">
-        <label>
-          Tahun:
+      <!-- Filter -->
+      <section id="filter-bar" aria-label="Filter dashboard">
+        <label id="lbTahun">
+          Tahun
           <select id="selTahun">
             <option value="Semua">Semua (2022–2024)</option>
             <option value="2022">2022</option>
@@ -514,30 +49,34 @@
           </select>
         </label>
 
-        <label>
-          Kategori:
+        <label id="lbKategori">
+          Kategori
           <select id="selKategori"></select>
         </label>
 
-        <label>
-          Negara:
+        <label id="lbNegara">
+          Negara
           <select id="selNegara"></select>
         </label>
 
-        <label>
-          Kanal:
+        <label id="lbChannel">
+          Kanal
           <select id="selChannel"></select>
         </label>
 
         <button id="reset" type="button">Reset Filter</button>
       </section>
 
+      <div id="chips" class="chips" aria-live="polite"></div>
+      <div id="filterHint" class="hint" role="status" hidden></div>
+
+      <div id="loading" role="status">Memuat data…</div>
       <div id="loadError" hidden></div>
 
-      <!-- KPI Cards Dinamis Sesuai Tab -->
-      <section id="kpi"></section>
+      <!-- KPI (dikelompokkan: hasil vs pendorong) -->
+      <section id="kpi" aria-label="Indikator kinerja utama"></section>
 
-      <!-- Insight Ringkas 1 Baris -->
+      <!-- Insight -->
       <div id="insightBox" class="note-box"></div>
 
       <!-- TAB 1: RINGKASAN UMUM -->
@@ -550,7 +89,9 @@
                 <small id="small-ring-trend">Menunjukkan perkembangan penjualan dari 2022 hingga 2024</small>
               </div>
             </div>
-            <svg id="chart-ring-trend" viewBox="0 0 580 260"></svg>
+            <div class="legend-chart" id="legend-ring-trend"></div>
+            <svg id="chart-ring-trend" viewBox="0 0 580 260" role="img"
+              aria-label="Grafik garis pendapatan bulanan pesanan selesai"></svg>
           </div>
 
           <div class="chart-box">
@@ -560,7 +101,8 @@
                 <small id="small-ring-status">Selesai vs Retur/Refund vs Dibatalkan</small>
               </div>
             </div>
-            <svg id="chart-ring-status" viewBox="0 0 360 220"></svg>
+            <svg id="chart-ring-status" viewBox="0 0 360 220" role="img"
+              aria-label="Donat proporsi status transaksi"></svg>
             <div id="legenda-status" class="legenda"></div>
           </div>
         </div>
@@ -573,20 +115,23 @@
             <div class="chart-head">
               <div>
                 <h3>Margin Laba Kotor (GPM %) per Kategori</h3>
-                <small id="small-tx-gpm">Klik batang untuk memfilter kategori · Garis merah = target 34,2%</small>
+                <small id="small-tx-gpm">Klik batang untuk memfilter kategori</small>
               </div>
             </div>
-            <svg id="chart-tx-gpm-cat" viewBox="0 0 480 260"></svg>
+            <div class="legend-chart" data-legend="target"></div>
+            <svg id="chart-tx-gpm-cat" viewBox="0 0 480 260" role="img" aria-label="Batang GPM per kategori"></svg>
           </div>
 
           <div class="chart-box">
             <div class="chart-head">
               <div>
                 <h3>Rata-Rata Nilai Pesanan (AOV): Reguler vs Premium</h3>
-                <small id="small-tx-aov">Evaluasi segmen pelanggan terhadap target $540</small>
+                <small id="small-tx-aov">Evaluasi segmen pelanggan terhadap target</small>
               </div>
             </div>
-            <svg id="chart-tx-segment" viewBox="0 0 460 260"></svg>
+            <div class="legend-chart" data-legend="target"></div>
+            <svg id="chart-tx-segment" viewBox="0 0 460 270" role="img"
+              aria-label="Batang AOV pelanggan reguler dan premium"></svg>
           </div>
         </div>
 
@@ -594,36 +139,52 @@
           <div class="chart-box">
             <div class="chart-head">
               <div>
-                <h3>Total Pendapatan &amp; GPM per Negara</h3>
-                <small id="small-tx-country">Klik batang untuk memfilter negara di seluruh dashboard</small>
+                <h3>Pendapatan &amp; GPM per Negara</h3>
+                <small id="small-tx-country">Klik batang untuk memfilter negara</small>
               </div>
             </div>
-            <svg id="chart-tx-country" viewBox="0 0 960 250"></svg>
+            <svg id="chart-tx-country" viewBox="0 0 960 250" role="img"
+              aria-label="Batang pendapatan dan GPM per negara"></svg>
           </div>
         </div>
       </section>
 
       <!-- TAB 3: PEMASARAN -->
       <section id="tab-pemasaran" class="tab-panel" hidden>
+        <div class="subtoolbar">
+          <span id="lbGroup">Tampilkan kanal:</span>
+          <div class="toggle-group" id="toggle-group-mkt" role="group" aria-labelledby="lbGroup">
+            <button type="button" class="toggle-btn active" data-g="Semua" aria-pressed="true">Semua</button>
+            <button type="button" class="toggle-btn" data-g="Berbayar" aria-pressed="false">Berbayar (Paid Search,
+              Social Media)</button>
+            <button type="button" class="toggle-btn" data-g="Non-berbayar" aria-pressed="false">Non-berbayar</button>
+          </div>
+          <small>Target ROAS dan CAC adalah angka gabungan semua kanal. Kanal non-berbayar hampir tanpa biaya iklan,
+            sehingga ROAS-nya sangat tinggi dan tidak sebanding langsung dengan kanal berbayar.</small>
+        </div>
+
         <div class="baris-2">
           <div class="chart-box">
             <div class="chart-head">
               <div>
-                <h3>ROAS (Imbal Hasil Iklan) per Kanal</h3>
-                <small id="small-mkt-roas">Klik batang untuk filter kanal · Garis merah = target 15,1x</small>
+                <h3>ROAS (Imbal Hasil Iklan, bruto) per Kanal</h3>
+                <small id="small-mkt-roas">Klik batang untuk filter kanal</small>
               </div>
             </div>
-            <svg id="chart-mkt-roas" viewBox="0 0 480 250"></svg>
+            <div class="legend-chart" data-legend="target"></div>
+            <svg id="chart-mkt-roas" viewBox="0 0 480 250" role="img"
+              aria-label="Batang ROAS per kanal pemasaran"></svg>
           </div>
 
           <div class="chart-box">
             <div class="chart-head">
               <div>
                 <h3>Biaya Akuisisi Pelanggan (CAC $) per Kanal</h3>
-                <small id="small-mkt-cac">Klik batang untuk filter kanal · Garis merah = batas target $40,6</small>
+                <small id="small-mkt-cac">Klik batang untuk filter kanal</small>
               </div>
             </div>
-            <svg id="chart-mkt-cac" viewBox="0 0 480 250"></svg>
+            <div class="legend-chart" data-legend="target"></div>
+            <svg id="chart-mkt-cac" viewBox="0 0 480 250" role="img" aria-label="Batang CAC per kanal pemasaran"></svg>
           </div>
         </div>
 
@@ -634,13 +195,15 @@
                 <h3 id="title-mkt-trend">Tren Bulanan Biaya Akuisisi (CAC $)</h3>
                 <small id="small-mkt-trend">Memantau perubahan efisiensi pemasaran dari bulan ke bulan</small>
               </div>
-              <div class="toggle-group" id="toggle-mkt">
-                <button type="button" class="toggle-btn active" data-metric="cac">CAC ($)</button>
-                <button type="button" class="toggle-btn" data-metric="roas">ROAS (x)</button>
-                <button type="button" class="toggle-btn" data-metric="ctr">CTR (%)</button>
+              <div class="toggle-group" id="toggle-mkt" role="group" aria-label="Pilih metrik tren">
+                <button type="button" class="toggle-btn active" data-metric="cac" aria-pressed="true">CAC ($)</button>
+                <button type="button" class="toggle-btn" data-metric="roas" aria-pressed="false">ROAS (x)</button>
+                <button type="button" class="toggle-btn" data-metric="ctr" aria-pressed="false">CTR (%)</button>
               </div>
             </div>
-            <svg id="chart-mkt-trend" viewBox="0 0 960 245"></svg>
+            <div class="legend-chart" data-legend="trend"></div>
+            <svg id="chart-mkt-trend" viewBox="0 0 960 245" role="img"
+              aria-label="Grafik garis tren bulanan metrik pemasaran"></svg>
           </div>
         </div>
       </section>
@@ -655,22 +218,24 @@
                 <small id="small-ops-reason">Jumlah kasus pengembalian berdasarkan penyebab</small>
               </div>
             </div>
-            <svg id="chart-ops-reason" viewBox="0 0 480 250"></svg>
+            <svg id="chart-ops-reason" viewBox="0 0 480 250" role="img"
+              aria-label="Batang jumlah retur per alasan"></svg>
           </div>
 
           <div class="chart-box">
             <div class="chart-head">
               <div>
                 <h3 id="title-ops-refund">Beban Refund ($) per Kategori</h3>
-                <small id="small-ops-refund">Total nilai pengembalian dana berdasarkan dimensi pilihan</small>
+                <small id="small-ops-refund">Total nilai pengembalian dana</small>
               </div>
-              <div class="toggle-group" id="toggle-ops">
-                <button type="button" class="toggle-btn active" data-dim="category">Kategori</button>
-                <button type="button" class="toggle-btn" data-dim="country">Negara</button>
-                <button type="button" class="toggle-btn" data-dim="supplier">Pemasok</button>
+              <div class="toggle-group" id="toggle-ops" role="group" aria-label="Pilih dimensi refund">
+                <button type="button" class="toggle-btn active" data-dim="category"
+                  aria-pressed="true">Kategori</button>
+                <button type="button" class="toggle-btn" data-dim="country" aria-pressed="false">Negara</button>
+                <button type="button" class="toggle-btn" data-dim="supplier" aria-pressed="false">Pemasok</button>
               </div>
             </div>
-            <svg id="chart-ops-refund" viewBox="0 0 480 250"></svg>
+            <svg id="chart-ops-refund" viewBox="0 0 480 250" role="img" aria-label="Batang beban refund"></svg>
           </div>
         </div>
 
@@ -679,1043 +244,29 @@
             <div class="chart-head">
               <div>
                 <h3>Tingkat Pembatalan Pesanan (%) per Kanal</h3>
-                <small id="small-ops-cancel">Klik batang untuk memfilter kanal di seluruh dashboard</small>
+                <small id="small-ops-cancel">Klik batang untuk memfilter kanal</small>
               </div>
             </div>
-            <svg id="chart-ops-cancel" viewBox="0 0 960 220"></svg>
+            <div class="legend-chart" data-legend="avg"></div>
+            <svg id="chart-ops-cancel" viewBox="0 0 960 220" role="img"
+              aria-label="Batang tingkat pembatalan per kanal"></svg>
           </div>
         </div>
       </section>
+
+      <footer class="foot">
+        Sumber: Global E-Commerce &amp; Supply Chain Database (Kaggle, lisensi MIT) · Periode Jan 2022 – Des 2024 ·
+        Semua nilai dalam USD ·
+        Target KPI = persentil historis 36 bulan · ROAS bersifat bruto (pendapatan iklan mencakup pesanan batal dan
+        refund).
+      </footer>
     </main>
   </div>
 
-  <div id="tooltip"></div>
+  <div id="tooltip" role="tooltip"></div>
 
-  <script>
-    // ---------- 1. State Global & Target KPI ----------
-    const state = {
-      tab: "ringkasan",
-      tahun: "Semua",
-      kategori: "Semua",
-      negara: "Semua",
-      channel: "Semua",
-      mktMetric: "cac",
-      opsDim: "category"
-    };
-
-    const TARGETS = {
-      gpm: 34.2,
-      aov: 540,
-      ocr: 88.7,
-      returnRate: 6.7,
-      roas: 15.1,
-      cac: 40.6,
-      ctr: 3.0
-    };
-
-    const TAB_META = {
-      ringkasan: {
-        title: "Ringkasan Umum Performa Bisnis",
-        desc: "Gambaran singkat pendapatan, margin laba, penyelesaian pesanan, dan efisiensi iklan."
-      },
-      transaksi: {
-        title: "Transaksi & Profitabilitas",
-        desc: "Analisis margin laba kotor (GPM), nilai pesanan (AOV), segmen pelanggan, dan negara."
-      },
-      pemasaran: {
-        title: "Efisiensi Pemasaran Digital",
-        desc: "Evaluasi ROAS, biaya akuisisi pelanggan (CAC), dan CTR per kanal pemasaran."
-      },
-      operasional: {
-        title: "Retur & Operasional Pesanan",
-        desc: "Identifikasi penyebab retur, beban refund, dan tingkat pembatalan pesanan."
-      }
-    };
-
-    const LABEL_CHANNEL = {
-      organic_search: "Organic Search",
-      paid_search: "Paid Search",
-      social_media: "Social Media",
-      email: "Email",
-      direct: "Direct",
-      referral: "Referral"
-    };
-
-    const LABEL_REASON = {
-      not_as_described: "Tidak Sesuai Deskripsi",
-      defective: "Barang Cacat",
-      changed_mind: "Berubah Pikiran",
-      wrong_item: "Barang Salah",
-      late_delivery: "Pengiriman Terlambat"
-    };
-
-    const LABEL_STATUS = {
-      completed: "Selesai",
-      refunded: "Retur / Refund",
-      cancelled: "Dibatalkan"
-    };
-
-    const fmtNum = d3.format(",.0f");
-    const fmtMoney0 = d => "$" + d3.format(",.0f")(d);
-    const fmtMoney2 = d => "$" + d3.format(",.2f")(d);
-    const fmtShort = d => {
-      if (Math.abs(d) >= 1e6) return "$" + (d / 1e6).toFixed(1) + "M";
-      if (Math.abs(d) >= 1e3) return "$" + (d / 1e3).toFixed(0) + "K";
-      return "$" + d.toFixed(0);
-    };
-
-    const tooltip = d3.select("#tooltip");
-    const showTip = (ev, html) => {
-      tooltip.style("opacity", 1).html(html);
-      moveTip(ev);
-    };
-    const moveTip = ev => {
-      const left = ev.pageX + 260 > window.innerWidth ? ev.pageX - 230 : ev.pageX + 12;
-      tooltip.style("left", left + "px").style("top", (ev.pageY - 24) + "px");
-    };
-    const hideTip = () => tooltip.style("opacity", 0);
-
-    // ---------- 2. Muat Dataset yang Sudah Ada ----------
-    Promise.all([
-      d3.csv("dataset/sales_monthly.csv"),
-      d3.csv("dataset/marketing_monthly.csv"),
-      d3.csv("dataset/returns_monthly.csv"),
-      d3.csv("dataset/fact_returns.csv"),
-      d3.csv("dataset/dim_product.csv")
-    ]).then(([salesRaw, mktRaw, retRaw, factRetRaw, prodRaw]) => {
-      const prodSupplier = new Map(
-        prodRaw.map(d => [d.product_id, d.primary_supplier_name || "Lainnya"])
-      );
-
-      const sales = salesRaw.map(d => ({
-        ym: d.year_month,
-        year: d.year_month.slice(0, 4),
-        channel: d.channel,
-        category: d.category,
-        country: d.country,
-        status: d.status,
-        isPremium: d.is_premium,
-        nTx: +d.n_tx || 0,
-        revenue: +d.revenue_usd || 0,
-        profit: +d.profit_usd || 0
-      }));
-
-      const marketing = mktRaw.map(d => ({
-        ym: d.year_month,
-        year: d.year_month.slice(0, 4),
-        channel: d.channel,
-        spend: +d.spend_usd || 0,
-        impressions: +d.impressions || 0,
-        clicks: +d.clicks || 0,
-        customers: +d.actual_customers || 0,
-        revenue: +d.actual_revenue_usd || 0
-      }));
-
-      const returns = retRaw.map(d => ({
-        ym: d.year_month,
-        year: d.year_month.slice(0, 4),
-        category: d.category,
-        country: d.country,
-        reason: d.reason,
-        nReturns: +d.n_returns || 0,
-        refund: +d.refund_amount_usd || 0
-      }));
-
-      const supplierReturns = factRetRaw.map(d => ({
-        ym: d.transaction_year_month,
-        year: d.transaction_year_month.slice(0, 4),
-        category: d.category,
-        country: d.country,
-        supplier: prodSupplier.get(d.product_id) || "Lainnya",
-        refund: +d.refund_amount_usd || 0
-      }));
-
-      mulai({ sales, marketing, returns, supplierReturns });
-    }).catch(err => {
-      console.error("Gagal memuat CSV:", err);
-      const errBox = document.getElementById("loadError");
-      errBox.hidden = false;
-      errBox.innerHTML = `
-        <strong>Perhatian:</strong> Gagal memuat file CSV dari folder <code>dataset/</code>.<br>
-        Buka file ini menggunakan <strong>Live Server</strong> di VS Code (Klik kanan <code>index.html</code> &rarr; <em>Open with Live Server</em>).
-      `;
-    });
-
-    // ---------- 3. Inisialisasi Dashboard ----------
-    function mulai(db) {
-      const listKategori = [...new Set(db.sales.map(d => d.category))].sort();
-      const listNegara = [...new Set(db.sales.map(d => d.country))].sort();
-      const listChannel = [...new Set(db.sales.map(d => d.channel))].sort();
-
-      d3.select("#selKategori").selectAll("option")
-        .data(["Semua", ...listKategori])
-        .join("option").attr("value", d => d)
-        .text(d => d === "Semua" ? "Semua Kategori" : d);
-
-      d3.select("#selNegara").selectAll("option")
-        .data(["Semua", ...listNegara])
-        .join("option").attr("value", d => d)
-        .text(d => d === "Semua" ? "Semua Negara" : d);
-
-      d3.select("#selChannel").selectAll("option")
-        .data(["Semua", ...listChannel])
-        .join("option").attr("value", d => d)
-        .text(d => d === "Semua" ? "Semua Kanal" : (LABEL_CHANNEL[d] || d));
-
-      function filterSales(abaikan) {
-        return db.sales.filter(d =>
-          (state.tahun === "Semua" || d.year === state.tahun) &&
-          (abaikan === "kategori" || state.kategori === "Semua" || d.category === state.kategori) &&
-          (abaikan === "negara" || state.negara === "Semua" || d.country === state.negara) &&
-          (abaikan === "channel" || state.channel === "Semua" || d.channel === state.channel)
-        );
-      }
-
-      function filterMarketing(abaikan) {
-        return db.marketing.filter(d =>
-          (state.tahun === "Semua" || d.year === state.tahun) &&
-          (abaikan === "channel" || state.channel === "Semua" || d.channel === state.channel)
-        );
-      }
-
-      function filterReturns(rows) {
-        return rows.filter(d =>
-          (state.tahun === "Semua" || d.year === state.tahun) &&
-          (state.kategori === "Semua" || d.category === state.kategori) &&
-          (state.negara === "Semua" || d.country === state.negara)
-        );
-      }
-
-      // ---------- 4. Helper KPI ----------
-      function hitungMetrik(salesRows, mktRows) {
-        const totalTx = d3.sum(salesRows, d => d.nTx);
-        const compRows = salesRows.filter(d => d.status === "completed");
-        const compTx = d3.sum(compRows, d => d.nTx);
-        const refTx = d3.sum(salesRows.filter(d => d.status === "refunded"), d => d.nTx);
-        const rev = d3.sum(compRows, d => d.revenue);
-        const prof = d3.sum(compRows, d => d.profit);
-
-        const spend = d3.sum(mktRows, d => d.spend);
-        const mktRev = d3.sum(mktRows, d => d.revenue);
-        const cust = d3.sum(mktRows, d => d.customers);
-        const clicks = d3.sum(mktRows, d => d.clicks);
-        const impr = d3.sum(mktRows, d => d.impressions);
-
-        return {
-          totalTx, compTx, refTx, rev, prof,
-          gpm: rev > 0 ? (prof / rev) * 100 : 0,
-          aov: compTx > 0 ? rev / compTx : 0,
-          ocr: totalTx > 0 ? (compTx / totalTx) * 100 : 0,
-          retRate: totalTx > 0 ? (refTx / totalTx) * 100 : 0,
-          spend, cust,
-          roas: spend > 0 ? mktRev / spend : 0,
-          cac: cust > 0 ? spend / cust : 0,
-          ctr: impr > 0 ? (clicks / impr) * 100 : 0
-        };
-      }
-
-      function hitungTargetKPI(salesRows, mktRows) {
-        const fixedTargets = {
-          gpm: TARGETS.gpm,
-          aov: TARGETS.aov,
-          ocr: TARGETS.ocr,
-          ret: TARGETS.returnRate,
-          roas: TARGETS.roas,
-          cac: TARGETS.cac,
-          ctr: TARGETS.ctr
-        };
-
-        if (state.tahun === "Semua") return fixedTargets;
-
-        const targetBulanan = (rows, valueFn, quantile) => {
-          const monthly = d3.groups(rows, d => d.ym).map(([, values]) => valueFn(values));
-          return monthly.length ? d3.quantile(monthly, quantile) || 0 : 0;
-        };
-
-        return {
-          gpm: targetBulanan(salesRows, values => {
-            const rev = d3.sum(values, d => d.status === "completed" ? d.revenue : 0);
-            const prof = d3.sum(values, d => d.status === "completed" ? d.profit : 0);
-            return rev > 0 ? (prof / rev) * 100 : 0;
-          }, 0.75),
-          aov: targetBulanan(salesRows, values => {
-            const completed = values.filter(d => d.status === "completed");
-            const rev = d3.sum(completed, d => d.revenue);
-            const tx = d3.sum(completed, d => d.nTx);
-            return tx > 0 ? rev / tx : 0;
-          }, 0.75),
-          ocr: targetBulanan(salesRows, values => {
-            const total = d3.sum(values, d => d.nTx);
-            const completed = d3.sum(values.filter(d => d.status === "completed"), d => d.nTx);
-            return total > 0 ? (completed / total) * 100 : 0;
-          }, 0.90),
-          ret: targetBulanan(salesRows, values => {
-            const total = d3.sum(values, d => d.nTx);
-            const refunded = d3.sum(values.filter(d => d.status === "refunded"), d => d.nTx);
-            return total > 0 ? (refunded / total) * 100 : 0;
-          }, 0.25),
-          roas: targetBulanan(mktRows, values => {
-            const spend = d3.sum(values, d => d.spend);
-            const revenue = d3.sum(values, d => d.revenue);
-            return spend > 0 ? revenue / spend : 0;
-          }, 0.75),
-          cac: targetBulanan(mktRows, values => {
-            const spend = d3.sum(values, d => d.spend);
-            const customers = d3.sum(values, d => d.customers);
-            return customers > 0 ? spend / customers : 0;
-          }, 0.25),
-          ctr: targetBulanan(mktRows, values => {
-            const clicks = d3.sum(values, d => d.clicks);
-            const impressions = d3.sum(values, d => d.impressions);
-            return impressions > 0 ? (clicks / impressions) * 100 : 0;
-          }, 0.75)
-        };
-      }
-
-      function updateKPIUtama(salesRows, mktRows, displayedIds = null) {
-        const m = hitungMetrik(salesRows, mktRows);
-        const fixedBaselines = {
-          gpm: 33.86,
-          aov: 529.56,
-          ocr: 87.83,
-          ret: 7.13,
-          roas: 13.86,
-          cac: 44.06,
-          ctr: 2.70
-        };
-
-        let targets = hitungTargetKPI(salesRows, mktRows);
-        let baselines = { ...fixedBaselines };
-
-        if (state.tahun !== "Semua") {
-          baselines = {
-            gpm: m.gpm,
-            aov: m.aov,
-            ocr: m.ocr,
-            ret: m.retRate,
-            roas: m.roas,
-            cac: m.cac,
-            ctr: m.ctr
-          };
-
-        }
-
-        const cards = [
-          {
-            id: "gpm",
-            nama: "Margin Laba Kotor (GPM)",
-            nilai: m.gpm.toFixed(2) + "%",
-            hasTarget: true,
-            ok: m.gpm >= targets.gpm,
-            detail: `Target ≥ ${targets.gpm.toFixed(2)}% · Baseline ${baselines.gpm.toFixed(2)}%${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          },
-          {
-            id: "aov",
-            nama: "Rata-Rata Nilai Pesanan (AOV)",
-            nilai: fmtMoney2(m.aov),
-            hasTarget: true,
-            ok: m.aov >= targets.aov,
-            detail: `Target ≥ ${fmtMoney2(targets.aov)} · Baseline ${fmtMoney2(baselines.aov)}${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          },
-          {
-            id: "ocr",
-            nama: "Tingkat Penyelesaian Pesanan (OCR)",
-            nilai: m.ocr.toFixed(2) + "%",
-            hasTarget: true,
-            ok: m.ocr >= targets.ocr,
-            detail: `Target ≥ ${targets.ocr.toFixed(2)}% · Baseline ${baselines.ocr.toFixed(2)}%${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          },
-          {
-            id: "ret",
-            nama: "Tingkat Pengembalian Barang (Retur)",
-            nilai: m.retRate.toFixed(2) + "%",
-            hasTarget: true,
-            ok: m.retRate <= targets.ret && m.totalTx > 0,
-            detail: `Target ≤ ${targets.ret.toFixed(2)}% · Baseline ${baselines.ret.toFixed(2)}%${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          },
-          {
-            id: "roas",
-            nama: "Imbal Hasil Belanja Iklan (ROAS)",
-            nilai: m.roas.toFixed(2) + "x",
-            hasTarget: true,
-            ok: m.roas >= targets.roas,
-            detail: `Target ≥ ${targets.roas.toFixed(2)}x · Baseline ${baselines.roas.toFixed(2)}x${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          },
-          {
-            id: "cac",
-            nama: "Biaya Akuisisi Pelanggan (CAC)",
-            nilai: fmtMoney2(m.cac),
-            hasTarget: true,
-            ok: m.cac <= targets.cac && m.cust > 0,
-            detail: `Target ≤ ${fmtMoney2(targets.cac)} · Baseline ${fmtMoney2(baselines.cac)}${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          },
-          {
-            id: "ctr",
-            nama: "Rasio Klik Tayang (CTR)",
-            nilai: m.ctr.toFixed(2) + "%",
-            hasTarget: true,
-            ok: m.ctr >= targets.ctr,
-            detail: `Target ≥ ${targets.ctr.toFixed(2)}% · Baseline ${baselines.ctr.toFixed(2)}%${state.tahun !== "Semua" ? " (" + state.tahun + ")" : ""}`
-          }
-        ];
-
-        updateKPI(displayedIds ? cards.filter(card => displayedIds.includes(card.id)) : cards);
-      }
-
-      function updateKPI(cards) {
-        const sel = d3.select("#kpi").selectAll(".kartu")
-          .data(cards, d => d.id)
-          .join(enter => {
-            const card = enter.append("div");
-            const top = card.append("div").attr("class", "kartu-top");
-            top.append("div").attr("class", "nama");
-            top.append("span").attr("class", "pill-target");
-            card.append("div").attr("class", "nilai");
-            card.append("div").attr("class", "detail");
-            return card;
-          });
-
-        sel.attr("class", d => "kartu" + (d.teal ? " teal" : ""));
-        sel.select(".nama").text(d => d.nama);
-        sel.select(".pill-target")
-          .attr("class", d => d.hasTarget ? ("pill-target " + (d.ok ? "ok" : "warn")) : "pill-target")
-          .style("display", d => d.hasTarget ? "inline-block" : "none")
-          .text(d => d.ok ? "✓ Tercapai" : "⚠ Belum Tercapai");
-        sel.select(".nilai").text(d => d.nilai);
-        sel.select(".detail").text(d => d.detail);
-      }
-
-      // ---------- 5. Helper Horizontal Bar ----------
-      function drawHBar({
-        svgId, data, labelKey, valKey, fmtVal, fmtAxis,
-        colorFn, onClick, tipFn, targetVal, targetTxt,
-        W = 480, H = 250, left = 122
-      }) {
-        const svg = d3.select(svgId);
-        svg.selectAll("*").remove();
-
-        if (!data.length) {
-          svg.append("text").attr("x", W / 2).attr("y", H / 2)
-            .attr("text-anchor", "middle").style("fill", "#64748b").style("font-size", "13px")
-            .text("Tidak ada data untuk filter ini.");
-          return;
-        }
-
-        const m = { top: 18, right: 60, bottom: 28, left };
-        const iW = W - m.left - m.right;
-        const iH = H - m.top - m.bottom;
-        const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
-
-        const y = d3.scaleBand().domain(data.map(d => d[labelKey])).range([0, iH]).padding(0.28);
-        const maxD = d3.max(data, d => d[valKey]) || 1;
-        const maxX = targetVal ? Math.max(maxD, targetVal * 1.12) : maxD * 1.12;
-        const x = d3.scaleLinear().domain([0, maxX]).nice().range([0, iW]);
-
-        g.append("g").attr("class", "grid")
-          .call(d3.axisBottom(x).ticks(5).tickSize(iH).tickFormat(""));
-        g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`)
-          .call(d3.axisBottom(x).ticks(5).tickFormat(fmtAxis || fmtVal));
-        g.append("g").attr("class", "axis")
-          .call(d3.axisLeft(y).tickSize(0).tickPadding(8))
-          .select(".domain").remove();
-
-        const bars = g.selectAll("rect.bar")
-          .data(data)
-          .join("rect")
-          .attr("class", onClick ? "bar clickable" : "bar")
-          .attr("rx", 4)
-          .attr("x", 0)
-          .attr("y", d => y(d[labelKey]))
-          .attr("height", y.bandwidth())
-          .attr("width", 0)
-          .attr("fill", colorFn);
-
-        if (onClick) bars.on("click", (_, d) => onClick(d));
-
-        bars
-          .on("mouseenter", function (ev, d) {
-            d3.select(this).attr("stroke", "#6f8175").attr("stroke-width", 1.5);
-            showTip(ev, tipFn(d));
-          })
-          .on("mousemove", moveTip)
-          .on("mouseleave", function () {
-            d3.select(this).attr("stroke", "none");
-            hideTip();
-          })
-          .transition().duration(420)
-          .attr("width", d => Math.max(0, x(d[valKey])));
-
-        g.selectAll("text.val")
-          .data(data)
-          .join("text")
-          .attr("x", d => x(d[valKey]) + 6)
-          .attr("y", d => y(d[labelKey]) + y.bandwidth() / 2 + 4)
-          .style("font-size", "11px").style("font-weight", "600").style("fill", "#5f7065")
-          .text(d => fmtVal(d[valKey]));
-
-        if (targetVal !== undefined && targetVal !== null) {
-          const tx = x(targetVal);
-          g.append("line").attr("class", "target-line")
-            .attr("x1", tx).attr("x2", tx).attr("y1", -4).attr("y2", iH);
-          g.append("text").attr("class", "target-label")
-            .attr("x", tx).attr("y", -8).attr("text-anchor", "middle").text(targetTxt);
-        }
-      }
-
-      // ---------- 6. Render Tab 1: Ringkasan Umum ----------
-      function renderRingkasan(salesRows, mktRows) {
-        const m = hitungMetrik(salesRows, mktRows);
-        updateKPIUtama(salesRows, mktRows);
-
-        const noteScope = (state.kategori !== "Semua" || state.negara !== "Semua")
-          ? " (Catatan: ROAS/CAC pemasaran diukur pada level tahun & kanal)."
-          : "";
-        d3.select("#insightBox").html(
-          `<strong>Ringkasan:</strong> Dari <strong>${fmtNum(m.totalTx)}</strong> total transaksi, tingkat keberhasilan pesanan mencapai <strong>${m.ocr.toFixed(2)}%</strong> dengan margin kotor <strong>${m.gpm.toFixed(2)}%</strong>.${noteScope}`
-        );
-
-        // Tren Pendapatan Bulanan (Line Chart sederhana + area halus)
-        const svgT = d3.select("#chart-ring-trend");
-        svgT.selectAll("*").remove();
-        const W = 580, H = 260, mg = { top: 20, right: 20, bottom: 42, left: 56 };
-        const iW = W - mg.left - mg.right, iH = H - mg.top - mg.bottom;
-
-        const monthly = Array.from(
-          d3.rollup(salesRows.filter(d => d.status === "completed"), v => ({
-            rev: d3.sum(v, d => d.revenue),
-            prof: d3.sum(v, d => d.profit),
-            n: d3.sum(v, d => d.nTx)
-          }), d => d.ym),
-          ([ym, v]) => ({ ym, ...v })
-        ).sort((a, b) => a.ym.localeCompare(b.ym));
-
-        if (!monthly.length) {
-          svgT.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
-            .style("fill", "#64748b").text("Tidak ada data untuk filter ini.");
-        } else {
-          const g = svgT.append("g").attr("transform", `translate(${mg.left},${mg.top})`);
-          const x = d3.scalePoint().domain(monthly.map(d => d.ym)).range([0, iW]).padding(0.3);
-          const y = d3.scaleLinear().domain([0, (d3.max(monthly, d => d.rev) || 1) * 1.15]).nice().range([iH, 0]);
-          const ticks = monthly.length > 14 ? monthly.filter((_, i) => i % 3 === 0).map(d => d.ym) : monthly.map(d => d.ym);
-
-          g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-iW).tickFormat(""));
-          g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`)
-            .call(d3.axisBottom(x).tickValues(ticks))
-            .selectAll("text").attr("transform", "rotate(-22)").style("text-anchor", "end");
-          g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5).tickFormat(fmtShort));
-
-          const area = d3.area().x(d => x(d.ym)).y0(iH).y1(d => y(d.rev));
-          g.append("path").datum(monthly).attr("fill", "rgba(13, 148, 136, 0.12)").attr("d", area);
-
-          const line = d3.line().x(d => x(d.ym)).y(d => y(d.rev));
-          g.append("path").datum(monthly).attr("fill", "none").attr("stroke", "#78a58a").attr("stroke-width", 2.4).attr("d", line);
-
-          g.selectAll("circle").data(monthly).join("circle")
-            .attr("class", "clickable")
-            .attr("cx", d => x(d.ym)).attr("cy", d => y(d.rev)).attr("r", 3.6)
-            .attr("fill", "#78a58a").attr("stroke", "#fff").attr("stroke-width", 1.2)
-            .on("mouseenter", function (ev, d) {
-              d3.select(this).attr("r", 6);
-              showTip(ev, `<strong>Bulan ${d.ym}</strong><br>Pendapatan: <b>${fmtMoney0(d.rev)}</b><br>Laba: <b>${fmtMoney0(d.prof)}</b><br>Pesanan: ${fmtNum(d.n)}`);
-            })
-            .on("mousemove", moveTip)
-            .on("mouseleave", function () { d3.select(this).attr("r", 3.6); hideTip(); });
-        }
-
-        // Donut Status Transaksi
-        const svgD = d3.select("#chart-ring-status");
-        svgD.selectAll("*").remove();
-        const order = ["completed", "refunded", "cancelled"];
-        const colors = { completed: "#78a58a", refunded: "#dfa5b7", cancelled: "#d7b6c0" };
-        const mapS = d3.rollup(salesRows, v => d3.sum(v, d => d.nTx), d => d.status);
-        const pieData = order.map(k => ({ key: k, label: LABEL_STATUS[k], n: mapS.get(k) || 0 }));
-        const totS = d3.sum(pieData, d => d.n);
-
-        if (totS === 0) {
-          svgD.append("text").attr("x", 180).attr("y", 110).attr("text-anchor", "middle")
-            .style("fill", "#64748b").text("Tidak ada data.");
-          d3.select("#legenda-status").selectAll("*").remove();
-        } else {
-          const gD = svgD.append("g").attr("transform", "translate(180,110)");
-          const arc = d3.arc().innerRadius(55).outerRadius(92).padAngle(0.025).cornerRadius(4);
-          const arcH = d3.arc().innerRadius(52).outerRadius(98).padAngle(0.025).cornerRadius(4);
-          const pie = d3.pie().sort(null).value(d => d.n)(pieData);
-
-          gD.selectAll("path").data(pie).join("path")
-            .attr("d", arc).attr("fill", d => colors[d.data.key])
-            .on("mouseenter", function (ev, d) {
-              d3.select(this).transition().duration(120).attr("d", arcH);
-              const pct = (d.data.n / totS * 100).toFixed(2);
-              showTip(ev, `<strong>${d.data.label}</strong><br>Jumlah: <b>${fmtNum(d.data.n)}</b> (${pct}%)`);
-            })
-            .on("mousemove", moveTip)
-            .on("mouseleave", function () { d3.select(this).transition().duration(120).attr("d", arc); hideTip(); });
-
-          gD.append("text").attr("text-anchor", "middle").attr("dy", "-4px")
-            .style("font-size", "11px").style("fill", "#7b897f").text("OCR SELESAI");
-          gD.append("text").attr("text-anchor", "middle").attr("dy", "18px")
-            .style("font-size", "19px").style("font-weight", "700").style("fill", "#52695a")
-            .text(m.ocr.toFixed(2) + "%");
-
-          d3.select("#legenda-status").selectAll("span.item").data(pieData).join("span")
-            .attr("class", "item")
-            .html(d => `<span class="dot" style="background:${colors[d.key]}"></span>${d.label}: <b>${(d.n / totS * 100).toFixed(1)}%</b>`);
-        }
-      }
-
-      // ---------- 7. Render Tab 2: Transaksi & Profit ----------
-      function renderTransaksi(salesRows, mktRows, salesNoCat, salesNoCountry) {
-        const m = hitungMetrik(salesRows, []);
-        const dynamicTargets = hitungTargetKPI(salesRows, mktRows);
-        updateKPIUtama(salesRows, mktRows, ["gpm", "aov"]);
-
-        const catAgg = Array.from(
-          d3.rollup(salesNoCat.filter(d => d.status === "completed"), v => {
-            const rev = d3.sum(v, d => d.revenue);
-            const prof = d3.sum(v, d => d.profit);
-            return { rev, prof, gpm: rev > 0 ? (prof / rev) * 100 : 0 };
-          }, d => d.category),
-          ([nama, v]) => ({ nama, ...v })
-        ).sort((a, b) => a.gpm - b.gpm);
-
-        const segAgg = Array.from(
-          d3.rollup(salesRows.filter(d => d.status === "completed"), v => {
-            const rev = d3.sum(v, d => d.revenue);
-            const prof = d3.sum(v, d => d.profit);
-            const n = d3.sum(v, d => d.nTx);
-            return { rev, n, aov: n > 0 ? rev / n : 0, gpm: rev > 0 ? (prof / rev) * 100 : 0 };
-          }, d => d.isPremium),
-          ([k, v]) => ({ nama: k === "1" ? "Premium" : "Reguler", ...v })
-        ).sort((a, b) => a.nama.localeCompare(b.nama));
-
-        const lowCat = catAgg[0];
-        const highCat = catAgg[catAgg.length - 1];
-        d3.select("#insightBox").html(
-          lowCat
-            ? `<strong>Insight Produk &amp; Transaksi:</strong> Margin terendah ada di kategori <strong>${lowCat.nama}</strong> (${lowCat.gpm.toFixed(2)}%) dan tertinggi di <strong>${highCat.nama}</strong> (${highCat.gpm.toFixed(2)}%). Klik batang kategori atau negara untuk menyaring data.`
-            : "<strong>Insight Produk &amp; Transaksi:</strong> Tidak ada data untuk kombinasi filter ini."
-        );
-
-        drawHBar({
-          svgId: "#chart-tx-gpm-cat",
-          data: catAgg,
-          labelKey: "nama",
-          valKey: "gpm",
-          fmtVal: d => d.toFixed(1) + "%",
-          fmtAxis: d => d + "%",
-          colorFn: d => {
-            if (state.kategori !== "Semua" && state.kategori !== d.nama) return "#dfe7e1";
-            return d.gpm >= dynamicTargets.gpm ? "#78a58a" : "#dca6b7";
-          },
-          onClick: d => {
-            state.kategori = state.kategori === d.nama ? "Semua" : d.nama;
-            d3.select("#selKategori").property("value", state.kategori);
-            render();
-          },
-          tipFn: d => `<strong>${d.nama}</strong><br>GPM: <b>${d.gpm.toFixed(2)}%</b><br>Laba: <b>${fmtMoney0(d.prof)}</b><br>Pendapatan: ${fmtMoney0(d.rev)}`,
-          targetVal: dynamicTargets.gpm,
-          targetTxt: `Target ${dynamicTargets.gpm.toFixed(2)}%`,
-          W: 480, H: 260, left: 122
-        });
-
-        // Reguler vs Premium Vertical Bar
-        const svgS = d3.select("#chart-tx-segment");
-        svgS.selectAll("*").remove();
-        if (!segAgg.length) {
-          svgS.append("text").attr("x", 230).attr("y", 130).attr("text-anchor", "middle")
-            .style("fill", "#7b897f").text("Tidak ada data.");
-        } else {
-          const W = 460, H = 260, mg = { top: 24, right: 24, bottom: 48, left: 56 };
-          const iW = W - mg.left - mg.right, iH = H - mg.top - mg.bottom;
-          const g = svgS.append("g").attr("transform", `translate(${mg.left},${mg.top})`);
-          const x = d3.scaleBand().domain(segAgg.map(d => d.nama)).range([0, iW]).padding(0.42);
-          const y = d3.scaleLinear().domain([0, Math.max(dynamicTargets.aov * 1.15, d3.max(segAgg, d => d.aov) * 1.15)]).nice().range([iH, 0]);
-
-          g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-iW).tickFormat(""));
-          g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`).call(d3.axisBottom(x));
-          g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5).tickFormat(fmtMoney0));
-
-          g.selectAll("rect").data(segAgg).join("rect")
-            .attr("x", d => x(d.nama)).attr("width", x.bandwidth())
-            .attr("y", d => y(d.aov)).attr("height", d => Math.max(0, iH - y(d.aov)))
-            .attr("rx", 5).attr("fill", d => d.nama === "Premium" ? "#dfa5b7" : "#78a58a")
-            .on("mouseenter", (ev, d) => showTip(ev, `<strong>Segmen ${d.nama}</strong><br>AOV: <b>${fmtMoney2(d.aov)}</b><br>GPM: <b>${d.gpm.toFixed(2)}%</b><br>Pesanan: ${fmtNum(d.n)}`))
-            .on("mousemove", moveTip)
-            .on("mouseleave", hideTip);
-
-          g.selectAll("text.v").data(segAgg).join("text")
-            .attr("x", d => x(d.nama) + x.bandwidth() / 2).attr("y", d => y(d.aov) - 6)
-            .attr("text-anchor", "middle").style("font-size", "12px").style("font-weight", "700").style("fill", "#52695a")
-            .text(d => fmtMoney2(d.aov));
-
-          g.selectAll("text.sub").data(segAgg).join("text")
-            .attr("x", d => x(d.nama) + x.bandwidth() / 2).attr("y", iH + 34)
-            .attr("text-anchor", "middle").style("font-size", "11px").style("fill", "#475569")
-            .text(d => `GPM ${d.gpm.toFixed(1)}% · ${fmtNum(d.n)} tx`);
-
-          const ty = y(dynamicTargets.aov);
-          g.append("line").attr("class", "target-line").attr("x1", 0).attr("x2", iW).attr("y1", ty).attr("y2", ty);
-          g.append("text").attr("class", "target-label").attr("x", iW).attr("y", ty - 5).attr("text-anchor", "end").text(`Target ${fmtMoney2(dynamicTargets.aov)}`);
-        }
-
-        // Pendapatan per Negara
-        const countryAgg = Array.from(
-          d3.rollup(salesNoCountry.filter(d => d.status === "completed"), v => {
-            const rev = d3.sum(v, d => d.revenue);
-            const prof = d3.sum(v, d => d.profit);
-            return { rev, prof, gpm: rev > 0 ? (prof / rev) * 100 : 0 };
-          }, d => d.country),
-          ([nama, v]) => ({ nama, ...v })
-        ).sort((a, b) => b.rev - a.rev);
-
-        drawHBar({
-          svgId: "#chart-tx-country",
-          data: countryAgg,
-          labelKey: "nama",
-          valKey: "rev",
-          fmtVal: fmtShort,
-          fmtAxis: fmtShort,
-          colorFn: d => state.negara === "Semua" || state.negara === d.nama ? "#dfa5b7" : "#dfe7e1",
-          onClick: d => {
-            state.negara = state.negara === d.nama ? "Semua" : d.nama;
-            d3.select("#selNegara").property("value", state.negara);
-            render();
-          },
-          tipFn: d => `<strong>${d.nama}</strong><br>Pendapatan: <b>${fmtMoney0(d.rev)}</b><br>GPM: <b>${d.gpm.toFixed(2)}%</b>`,
-          W: 960, H: 250, left: 100
-        });
-      }
-
-      // ---------- 8. Render Tab 3: Pemasaran ----------
-      function renderPemasaran(salesRows, mktRows, mktNoChan) {
-        const m = hitungMetrik([], mktRows);
-        const dynamicTargets = hitungTargetKPI(salesRows, mktRows);
-        updateKPIUtama(salesRows, mktRows, ["roas", "cac", "ctr"]);
-
-        const chanAgg = Array.from(
-          d3.rollup(mktNoChan, v => {
-            const spend = d3.sum(v, d => d.spend);
-            const rev = d3.sum(v, d => d.revenue);
-            const cust = d3.sum(v, d => d.customers);
-            const clicks = d3.sum(v, d => d.clicks);
-            const impr = d3.sum(v, d => d.impressions);
-            return {
-              spend, rev, cust,
-              roas: spend > 0 ? rev / spend : 0,
-              cac: cust > 0 ? spend / cust : 0,
-              ctr: impr > 0 ? (clicks / impr) * 100 : 0
-            };
-          }, d => d.channel),
-          ([raw, v]) => ({ raw, nama: LABEL_CHANNEL[raw] || raw, ...v })
-        );
-
-        const byRoas = [...chanAgg].sort((a, b) => b.roas - a.roas);
-        const byCac = [...chanAgg].sort((a, b) => b.cac - a.cac);
-
-        d3.select("#insightBox").html(
-          byRoas.length
-            ? `<strong>Insight Pemasaran:</strong> Kanal paling efisien adalah <strong>${byRoas[0].nama}</strong> (ROAS ${byRoas[0].roas.toFixed(1)}x), sedangkan biaya akuisisi tertinggi ada di <strong>${byCac[0].nama}</strong> (CAC ${fmtMoney2(byCac[0].cac)}). Data pemasaran hanya disaring oleh filter <em>Tahun</em> &amp; <em>Kanal</em>.`
-            : "<strong>Insight Pemasaran:</strong> Tidak ada data pemasaran."
-        );
-
-        drawHBar({
-          svgId: "#chart-mkt-roas",
-          data: byRoas,
-          labelKey: "nama",
-          valKey: "roas",
-          fmtVal: d => d.toFixed(1) + "x",
-          fmtAxis: d => d + "x",
-          colorFn: d => {
-            if (state.channel !== "Semua" && state.channel !== d.raw) return "#dfe7e1";
-            return d.roas >= dynamicTargets.roas ? "#78a58a" : "#dfa5b7";
-          },
-          onClick: d => {
-            state.channel = state.channel === d.raw ? "Semua" : d.raw;
-            d3.select("#selChannel").property("value", state.channel);
-            render();
-          },
-          tipFn: d => `<strong>${d.nama}</strong><br>ROAS: <b>${d.roas.toFixed(2)}x</b><br>Spend: <b>${fmtMoney0(d.spend)}</b><br>CTR: ${d.ctr.toFixed(2)}%`,
-          targetVal: dynamicTargets.roas,
-          targetTxt: `Target ${dynamicTargets.roas.toFixed(2)}x`,
-          W: 480, H: 250, left: 112
-        });
-
-        drawHBar({
-          svgId: "#chart-mkt-cac",
-          data: byCac,
-          labelKey: "nama",
-          valKey: "cac",
-          fmtVal: fmtMoney2,
-          fmtAxis: fmtMoney0,
-          colorFn: d => {
-            if (state.channel !== "Semua" && state.channel !== d.raw) return "#dfe7e1";
-            return d.cac <= dynamicTargets.cac ? "#78a58a" : "#dca6b7";
-          },
-          onClick: d => {
-            state.channel = state.channel === d.raw ? "Semua" : d.raw;
-            d3.select("#selChannel").property("value", state.channel);
-            render();
-          },
-          tipFn: d => `<strong>${d.nama}</strong><br>CAC: <b>${fmtMoney2(d.cac)}</b><br>Pelanggan: <b>${fmtNum(d.cust)}</b><br>Spend: ${fmtMoney0(d.spend)}`,
-          targetVal: dynamicTargets.cac,
-          targetTxt: `Batas ${fmtMoney2(dynamicTargets.cac)}`,
-          W: 480, H: 250, left: 112
-        });
-
-        // Tren Bulanan Pemasaran
-        const cfg = {
-          cac: { title: "Tren Bulanan Biaya Akuisisi (CAC $)", t: dynamicTargets.cac, tTxt: `Batas ${fmtMoney2(dynamicTargets.cac)}`, fmt: fmtMoney2, af: fmtMoney0, col: "#c98aa0" },
-          roas: { title: "Tren Bulanan Imbal Hasil Iklan (ROAS x)", t: dynamicTargets.roas, tTxt: `Target ${dynamicTargets.roas.toFixed(2)}x`, fmt: d => d.toFixed(2) + "x", af: d => d + "x", col: "#78a58a" },
-          ctr: { title: "Tren Bulanan Rasio Klik Tayang (CTR %)", t: dynamicTargets.ctr, tTxt: `Target ${dynamicTargets.ctr.toFixed(2)}%`, fmt: d => d.toFixed(2) + "%", af: d => d.toFixed(1) + "%", col: "#dfa5b7" }
-        }[state.mktMetric];
-
-        d3.select("#title-mkt-trend").text(cfg.title);
-        const svgL = d3.select("#chart-mkt-trend");
-        svgL.selectAll("*").remove();
-
-        const monthly = Array.from(
-          d3.rollup(mktRows, v => {
-            const spend = d3.sum(v, d => d.spend);
-            const rev = d3.sum(v, d => d.revenue);
-            const cust = d3.sum(v, d => d.customers);
-            const clicks = d3.sum(v, d => d.clicks);
-            const impr = d3.sum(v, d => d.impressions);
-            return {
-              spend,
-              cac: cust > 0 ? spend / cust : 0,
-              roas: spend > 0 ? rev / spend : 0,
-              ctr: impr > 0 ? (clicks / impr) * 100 : 0
-            };
-          }, d => d.ym),
-          ([ym, v]) => ({ ym, ...v })
-        ).sort((a, b) => a.ym.localeCompare(b.ym));
-
-        if (monthly.length) {
-          const W = 960, H = 245, mg = { top: 20, right: 26, bottom: 40, left: 56 };
-          const iW = W - mg.left - mg.right, iH = H - mg.top - mg.bottom;
-          const g = svgL.append("g").attr("transform", `translate(${mg.left},${mg.top})`);
-          const x = d3.scalePoint().domain(monthly.map(d => d.ym)).range([0, iW]).padding(0.3);
-          const y = d3.scaleLinear().domain([0, Math.max(cfg.t * 1.15, d3.max(monthly, d => d[state.mktMetric]) * 1.12)]).nice().range([iH, 0]);
-          const ticks = monthly.length > 16 ? monthly.filter((_, i) => i % 2 === 0).map(d => d.ym) : monthly.map(d => d.ym);
-
-          g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-iW).tickFormat(""));
-          g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`)
-            .call(d3.axisBottom(x).tickValues(ticks))
-            .selectAll("text").attr("transform", "rotate(-20)").style("text-anchor", "end");
-          g.append("g").attr("class", "axis").call(d3.axisLeft(y).ticks(5).tickFormat(cfg.af));
-
-          const ty = y(cfg.t);
-          g.append("line").attr("class", "target-line").attr("x1", 0).attr("x2", iW).attr("y1", ty).attr("y2", ty);
-          g.append("text").attr("class", "target-label").attr("x", iW).attr("y", ty - 5).attr("text-anchor", "end").text(cfg.tTxt);
-
-          const line = d3.line().x(d => x(d.ym)).y(d => y(d[state.mktMetric]));
-          g.append("path").datum(monthly).attr("fill", "none").attr("stroke", cfg.col).attr("stroke-width", 2.4).attr("d", line);
-
-          g.selectAll("circle").data(monthly).join("circle")
-            .attr("class", "clickable")
-            .attr("cx", d => x(d.ym)).attr("cy", d => y(d[state.mktMetric])).attr("r", 3.8)
-            .attr("fill", cfg.col).attr("stroke", "#fff").attr("stroke-width", 1.3)
-            .on("mouseenter", function (ev, d) {
-              d3.select(this).attr("r", 6);
-              showTip(ev, `<strong>Bulan ${d.ym}</strong><br>CAC: <b>${fmtMoney2(d.cac)}</b><br>ROAS: <b>${d.roas.toFixed(2)}x</b><br>CTR: <b>${d.ctr.toFixed(2)}%</b>`);
-            })
-            .on("mousemove", moveTip)
-            .on("mouseleave", function () { d3.select(this).attr("r", 3.8); hideTip(); });
-        }
-      }
-
-      // ---------- 9. Render Tab 4: Retur & Operasional ----------
-      function renderOperasional(salesRows, mktRows, salesNoChan, retRows, supRows) {
-        const m = hitungMetrik(salesRows, []);
-        updateKPIUtama(salesRows, mktRows, ["ocr", "ret"]);
-
-        const reasonAgg = Array.from(
-          d3.rollup(retRows, v => ({
-            nReturns: d3.sum(v, d => d.nReturns),
-            refund: d3.sum(v, d => d.refund)
-          }), d => d.reason),
-          ([raw, v]) => ({ nama: LABEL_REASON[raw] || raw, ...v })
-        ).sort((a, b) => b.nReturns - a.nReturns);
-
-        const topR = reasonAgg[0];
-        d3.select("#insightBox").html(
-          topR
-            ? `<strong>Insight Retur &amp; Operasional:</strong> Penyebab retur terbanyak adalah <strong>${topR.nama}</strong> (${fmtNum(topR.nReturns)} kasus · refund ${fmtShort(topR.refund)}). Perbaiki deskripsi produk serta QC pemasok pada kategori dengan beban refund tertinggi.`
-            : "<strong>Insight Retur &amp; Operasional:</strong> Tidak ada data retur untuk filter ini."
-        );
-
-        drawHBar({
-          svgId: "#chart-ops-reason",
-          data: reasonAgg,
-          labelKey: "nama",
-          valKey: "nReturns",
-          fmtVal: fmtNum,
-          fmtAxis: fmtNum,
-          colorFn: () => "#c98aa0",
-          tipFn: d => `<strong>${d.nama}</strong><br>Jumlah Retur: <b>${fmtNum(d.nReturns)}</b><br>Total Refund: <b>${fmtMoney0(d.refund)}</b>`,
-          W: 480, H: 250, left: 150
-        });
-
-        // Refund per Kategori / Negara / Pemasok
-        let refTitle = "Beban Refund ($) per Kategori";
-        let refData = [];
-        let refLeft = 122;
-        if (state.opsDim === "category") {
-          refData = Array.from(
-            d3.rollup(retRows, v => ({ n: d3.sum(v, d => d.nReturns), refund: d3.sum(v, d => d.refund) }), d => d.category),
-            ([nama, v]) => ({ nama, ...v })
-          ).sort((a, b) => b.refund - a.refund);
-        } else if (state.opsDim === "country") {
-          refTitle = "Beban Refund ($) per Negara";
-          refLeft = 92;
-          refData = Array.from(
-            d3.rollup(retRows, v => ({ n: d3.sum(v, d => d.nReturns), refund: d3.sum(v, d => d.refund) }), d => d.country),
-            ([nama, v]) => ({ nama, ...v })
-          ).sort((a, b) => b.refund - a.refund);
-        } else {
-          refTitle = "Beban Refund ($) per Pemasok (Top 8)";
-          refLeft = 125;
-          refData = Array.from(
-            d3.rollup(supRows, v => ({ n: v.length, refund: d3.sum(v, d => d.refund) }), d => d.supplier),
-            ([nama, v]) => ({ nama, ...v })
-          ).sort((a, b) => b.refund - a.refund).slice(0, 8);
-        }
-        d3.select("#title-ops-refund").text(refTitle);
-
-        drawHBar({
-          svgId: "#chart-ops-refund",
-          data: refData,
-          labelKey: "nama",
-          valKey: "refund",
-          fmtVal: fmtShort,
-          fmtAxis: fmtShort,
-          colorFn: () => "#b8758d",
-          tipFn: d => `<strong>${d.nama}</strong><br>Total Refund: <b>${fmtMoney0(d.refund)}</b><br>Kasus Retur: ${fmtNum(d.n)}`,
-          W: 480, H: 250, left: refLeft
-        });
-
-        // Tingkat Pembatalan per Kanal
-        const cancelAgg = Array.from(
-          d3.rollup(salesNoChan, v => {
-            const tot = d3.sum(v, d => d.nTx);
-            const canc = d3.sum(v.filter(d => d.status === "cancelled"), d => d.nTx);
-            return { tot, canc, rate: tot > 0 ? (canc / tot) * 100 : 0 };
-          }, d => d.channel),
-          ([raw, v]) => ({ raw, nama: LABEL_CHANNEL[raw] || raw, ...v })
-        ).sort((a, b) => b.rate - a.rate);
-
-        drawHBar({
-          svgId: "#chart-ops-cancel",
-          data: cancelAgg,
-          labelKey: "nama",
-          valKey: "rate",
-          fmtVal: d => d.toFixed(2) + "%",
-          fmtAxis: d => d.toFixed(1) + "%",
-          colorFn: d => {
-            if (state.channel !== "Semua" && state.channel !== d.raw) return "#dfe7e1";
-            return d.rate >= 5.1 ? "#c98aa0" : "#78a58a";
-          },
-          onClick: d => {
-            state.channel = state.channel === d.raw ? "Semua" : d.raw;
-            d3.select("#selChannel").property("value", state.channel);
-            render();
-          },
-          tipFn: d => `<strong>${d.nama}</strong><br>Tingkat Pembatalan: <b>${d.rate.toFixed(2)}%</b><br>Dibatalkan: ${fmtNum(d.canc)} dari ${fmtNum(d.tot)} pesanan`,
-          W: 960, H: 220, left: 118
-        });
-      }
-
-      // ---------- 10. Render Terpusat ----------
-      function render() {
-        const meta = TAB_META[state.tab];
-        d3.select("#pageTitle").text(meta.title);
-        d3.select("#pageDesc").text(meta.desc);
-
-        const aktif = [];
-        if (state.tahun !== "Semua") aktif.push("Tahun: " + state.tahun);
-        if (state.kategori !== "Semua") aktif.push("Kategori: " + state.kategori);
-        if (state.negara !== "Semua") aktif.push("Negara: " + state.negara);
-        if (state.channel !== "Semua") aktif.push("Kanal: " + (LABEL_CHANNEL[state.channel] || state.channel));
-        d3.select("#badgeFilter").text(aktif.length ? "Filter: " + aktif.join(" | ") : "Menampilkan: Semua Data");
-
-        const periodeText = state.tahun === "Semua" ? "2022 hingga 2024" : "tahun " + state.tahun;
-        d3.select("#small-ring-trend").text(`Menunjukkan perkembangan penjualan pada ${periodeText}`);
-        d3.select("#small-ring-status").text(`Selesai vs Retur/Refund vs Dibatalkan · ${periodeText}`);
-        d3.select("#small-tx-gpm").text(`Klik batang untuk memfilter kategori · Periode ${periodeText}`);
-        d3.select("#small-tx-aov").text(`Evaluasi segmen pelanggan · Periode ${periodeText}`);
-        d3.select("#small-tx-country").text(`Klik batang untuk memfilter negara · Periode ${periodeText}`);
-        d3.select("#small-mkt-roas").text(`Klik batang untuk filter kanal · Periode ${periodeText}`);
-        d3.select("#small-mkt-cac").text(`Klik batang untuk filter kanal · Periode ${periodeText}`);
-        d3.select("#small-mkt-trend").text(`Memantau perubahan efisiensi pemasaran · Periode ${periodeText}`);
-        d3.select("#small-ops-reason").text(`Jumlah kasus pengembalian · Periode ${periodeText}`);
-        d3.select("#small-ops-refund").text(`Total nilai pengembalian dana · Periode ${periodeText}`);
-        d3.select("#small-ops-cancel").text(`Klik batang untuk memfilter kanal · Periode ${periodeText}`);
-
-        const salesFull = filterSales(null);
-        const salesNoCat = filterSales("kategori");
-        const salesNoCountry = filterSales("negara");
-        const salesNoChan = filterSales("channel");
-
-        const mktFull = filterMarketing(null);
-        const mktNoChan = filterMarketing("channel");
-
-        const retFiltered = filterReturns(db.returns);
-        const supFiltered = filterReturns(db.supplierReturns);
-
-        if (state.tab === "ringkasan") {
-          renderRingkasan(salesFull, mktFull);
-        } else if (state.tab === "transaksi") {
-          renderTransaksi(salesFull, mktFull, salesNoCat, salesNoCountry);
-        } else if (state.tab === "pemasaran") {
-          renderPemasaran(salesFull, mktFull, mktNoChan);
-        } else if (state.tab === "operasional") {
-          renderOperasional(salesFull, mktFull, salesNoChan, retFiltered, supFiltered);
-        }
-      }
-
-      // ---------- 11. Event Listener ----------
-      d3.select("#selTahun").on("change", e => { state.tahun = e.target.value; render(); });
-      d3.select("#selKategori").on("change", e => { state.kategori = e.target.value; render(); });
-      d3.select("#selNegara").on("change", e => { state.negara = e.target.value; render(); });
-      d3.select("#selChannel").on("change", e => { state.channel = e.target.value; render(); });
-
-      d3.select("#reset").on("click", () => {
-        state.tahun = "Semua";
-        state.kategori = "Semua";
-        state.negara = "Semua";
-        state.channel = "Semua";
-        d3.select("#selTahun").property("value", "Semua");
-        d3.select("#selKategori").property("value", "Semua");
-        d3.select("#selNegara").property("value", "Semua");
-        d3.select("#selChannel").property("value", "Semua");
-        render();
-      });
-
-      d3.selectAll(".nav-btn").on("click", function () {
-        state.tab = this.dataset.tab;
-        d3.selectAll(".nav-btn").classed("active", false);
-        d3.select(this).classed("active", true);
-        d3.selectAll(".tab-panel").attr("hidden", true);
-        d3.select("#tab-" + state.tab).attr("hidden", null);
-        render();
-      });
-
-      d3.selectAll("#toggle-mkt .toggle-btn").on("click", function () {
-        state.mktMetric = this.dataset.metric;
-        d3.selectAll("#toggle-mkt .toggle-btn").classed("active", false);
-        d3.select(this).classed("active", true);
-        render();
-      });
-
-      d3.selectAll("#toggle-ops .toggle-btn").on("click", function () {
-        state.opsDim = this.dataset.dim;
-        d3.selectAll("#toggle-ops .toggle-btn").classed("active", false);
-        d3.select(this).classed("active", true);
-        render();
-      });
-
-      render();
-    }
-  </script>
+  <!-- Logika dashboard (ES module, titik masuk: js/main.js) -->
+  <script type="module" src="js/main.js"></script>
 </body>
+
 </html>
