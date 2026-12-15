@@ -34,41 +34,8 @@
     <main class="main">
       <header class="page-header">
         <h1 id="pageTitle">Ringkasan Umum Performa Bisnis</h1>
-        <p id="pageDesc">Gambaran singkat pendapatan, margin laba, penyelesaian pesanan, dan efisiensi iklan.</p>
+        <p id="pageDesc">Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis.</p>
       </header>
-
-      <!-- Filter -->
-      <section id="filter-bar" aria-label="Filter dashboard">
-        <label id="lbTahun">
-          Tahun
-          <select id="selTahun">
-            <option value="Semua">Semua (2022–2024)</option>
-            <option value="2022">2022</option>
-            <option value="2023">2023</option>
-            <option value="2024">2024</option>
-          </select>
-        </label>
-
-        <label id="lbKategori">
-          Kategori
-          <select id="selKategori"></select>
-        </label>
-
-        <label id="lbNegara">
-          Negara
-          <select id="selNegara"></select>
-        </label>
-
-        <label id="lbChannel">
-          Kanal
-          <select id="selChannel"></select>
-        </label>
-
-        <button id="reset" type="button">Reset Filter</button>
-      </section>
-
-      <div id="chips" class="chips" aria-live="polite"></div>
-      <div id="filterHint" class="hint" role="status" hidden></div>
 
       <div id="loading" role="status">Memuat data…</div>
       <div id="loadError" hidden></div>
@@ -76,34 +43,77 @@
       <!-- KPI (dikelompokkan: hasil vs pendorong) -->
       <section id="kpi" aria-label="Indikator kinerja utama"></section>
 
-      <!-- Insight -->
-      <div id="insightBox" class="note-box"></div>
-
       <!-- TAB 1: RINGKASAN UMUM -->
       <section id="tab-ringkasan" class="tab-panel">
-        <div class="baris-7-5">
+        <div class="kpi-chart-grid">
           <div class="chart-box">
             <div class="chart-head">
               <div>
-                <h3>Tren Pendapatan Bulanan (Pesanan Selesai)</h3>
-                <small id="small-ring-trend">Menunjukkan perkembangan penjualan dari 2022 hingga 2024</small>
+                <h3>Margin Laba Kotor (GPM) per Kategori</h3>
+                <small id="small-kpi-gpm">Perbandingan GPM kategori untuk negara terpilih</small>
               </div>
+              <label class="chart-filter" for="selGpmCountry">
+                Negara
+                <select id="selGpmCountry"><option value="Semua">Semua Negara</option></select>
+              </label>
             </div>
-            <div class="legend-chart" id="legend-ring-trend"></div>
-            <svg id="chart-ring-trend" viewBox="0 0 580 260" role="img"
-              aria-label="Grafik garis pendapatan bulanan pesanan selesai"></svg>
+            <div class="legend-chart" data-legend="target"></div>
+            <svg id="chart-kpi-gpm" viewBox="0 0 480 260" role="img" aria-label="Batang GPM per kategori dibanding target"></svg>
           </div>
 
           <div class="chart-box">
             <div class="chart-head">
               <div>
-                <h3>Proporsi Status Transaksi</h3>
-                <small id="small-ring-status">Selesai vs Retur/Refund vs Dibatalkan</small>
+                <h3>Penyelesaian Pesanan (OCR) per Negara</h3>
+                <small id="small-kpi-ocr">Warna menunjukkan capaian target · ukuran titik = jumlah pesanan</small>
               </div>
+              <label class="chart-filter" for="selOcrYear">
+                Tahun
+                <select id="selOcrYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
-            <svg id="chart-ring-status" viewBox="0 0 360 220" role="img"
-              aria-label="Donat proporsi status transaksi"></svg>
-            <div id="legenda-status" class="legenda"></div>
+            <div class="legend-chart">
+              <span class="lg"><i class="sw" style="background:var(--ok)"></i>Mencapai target OCR</span>
+              <span class="lg"><i class="sw" style="background:var(--bad)"></i>Belum mencapai target</span>
+              <span class="lg">Ukuran titik = jumlah pesanan</span>
+            </div>
+            <svg id="chart-kpi-ocr" viewBox="0 0 480 280" role="img" aria-label="Peta geografis tingkat penyelesaian pesanan per negara"></svg>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-head">
+              <div>
+                <h3>Status Transaksi</h3>
+                <small id="small-kpi-status">Komposisi status pesanan untuk kanal terpilih</small>
+              </div>
+              <label class="chart-filter" for="selStatusChannel">
+                Kanal
+                <select id="selStatusChannel">
+                  <option value="Semua">Semua Kanal</option>
+                </select>
+              </label>
+            </div>
+            <div class="legend-chart" id="status-legend">
+              <span class="lg"><i class="sw" style="background:var(--ok)"></i>Selesai</span>
+              <span class="lg"><i class="sw" style="background:#dce6eb"></i>Retur / Refund</span>
+              <span class="lg"><i class="sw" style="background:var(--bad)"></i>Dibatalkan</span>
+            </div>
+            <svg id="chart-kpi-status" viewBox="0 0 480 250" role="img" aria-label="Diagram pie status transaksi untuk kanal terpilih"></svg>
+          </div>
+
+          <div class="chart-box">
+            <div class="chart-head">
+              <div>
+                <h3>Tren Biaya Akuisisi Pelanggan (CAC)</h3>
+                <small id="small-kpi-cac">Biaya iklan ÷ pelanggan aktual per kanal terpilih</small>
+              </div>
+              <label class="chart-filter" for="selCacChannel">
+                Kanal
+                <select id="selCacChannel"><option value="Semua">Semua Kanal</option></select>
+              </label>
+            </div>
+            <div class="legend-chart" data-legend="target"></div>
+            <svg id="chart-kpi-cac" viewBox="0 0 460 250" role="img" aria-label="Grafik garis tren CAC per bulan dibanding batas target"></svg>
           </div>
         </div>
       </section>
@@ -115,8 +125,12 @@
             <div class="chart-head">
               <div>
                 <h3>Margin Laba Kotor (GPM %) per Kategori</h3>
-                <small id="small-tx-gpm">Klik batang untuk memfilter kategori</small>
+                <small id="small-tx-gpm">Perbandingan margin laba kotor per kategori</small>
               </div>
+              <label class="chart-filter" for="selTxGpmCountry">
+                Negara
+                <select id="selTxGpmCountry"><option value="Semua">Semua Negara</option></select>
+              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-tx-gpm-cat" viewBox="0 0 480 260" role="img" aria-label="Batang GPM per kategori"></svg>
@@ -128,6 +142,10 @@
                 <h3>Rata-Rata Nilai Pesanan (AOV): Reguler vs Premium</h3>
                 <small id="small-tx-aov">Evaluasi segmen pelanggan terhadap target</small>
               </div>
+              <label class="chart-filter" for="selTxAovYear">
+                Tahun
+                <select id="selTxAovYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-tx-segment" viewBox="0 0 460 270" role="img"
@@ -140,11 +158,33 @@
             <div class="chart-head">
               <div>
                 <h3>Pendapatan &amp; GPM per Negara</h3>
-                <small id="small-tx-country">Klik batang untuk memfilter negara</small>
+                <small id="small-tx-country">Perbandingan pendapatan dan GPM per negara</small>
               </div>
+              <label class="chart-filter" for="selTxCountryYear">
+                Tahun
+                <select id="selTxCountryYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <svg id="chart-tx-country" viewBox="0 0 960 250" role="img"
               aria-label="Batang pendapatan dan GPM per negara"></svg>
+          </div>
+        </div>
+
+        <div class="baris-1">
+          <div class="chart-box monitoring-box">
+            <div class="chart-head">
+              <div>
+                <h3>Monitoring Transaksi per Kategori</h3>
+                <small>Pesanan, pendapatan, laba, dan pencapaian target GPM</small>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="table-tx" class="monitoring-table" aria-label="Monitoring transaksi per kategori">
+                <thead></thead>
+                <tbody></tbody>
+                <tfoot></tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -168,8 +208,12 @@
             <div class="chart-head">
               <div>
                 <h3>ROAS (Imbal Hasil Iklan, bruto) per Kanal</h3>
-                <small id="small-mkt-roas">Klik batang untuk filter kanal</small>
+                <small id="small-mkt-roas">Perbandingan ROAS per kanal</small>
               </div>
+              <label class="chart-filter" for="selMktRoasYear">
+                Tahun
+                <select id="selMktRoasYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-mkt-roas" viewBox="0 0 480 250" role="img"
@@ -180,8 +224,12 @@
             <div class="chart-head">
               <div>
                 <h3>Biaya Akuisisi Pelanggan (CAC $) per Kanal</h3>
-                <small id="small-mkt-cac">Klik batang untuk filter kanal</small>
+                <small id="small-mkt-cac">Perbandingan CAC per kanal</small>
               </div>
+              <label class="chart-filter" for="selMktCacYear">
+                Tahun
+                <select id="selMktCacYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-mkt-cac" viewBox="0 0 480 250" role="img" aria-label="Batang CAC per kanal pemasaran"></svg>
@@ -200,10 +248,32 @@
                 <button type="button" class="toggle-btn" data-metric="roas" aria-pressed="false">ROAS (x)</button>
                 <button type="button" class="toggle-btn" data-metric="ctr" aria-pressed="false">CTR (%)</button>
               </div>
+              <label class="chart-filter" for="selMktTrendYear">
+                Tahun
+                <select id="selMktTrendYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <div class="legend-chart" data-legend="trend"></div>
             <svg id="chart-mkt-trend" viewBox="0 0 960 245" role="img"
               aria-label="Grafik garis tren bulanan metrik pemasaran"></svg>
+          </div>
+        </div>
+
+        <div class="baris-1">
+          <div class="chart-box monitoring-box">
+            <div class="chart-head">
+              <div>
+                <h3>Monitoring Kinerja Kanal Pemasaran</h3>
+                <small>Biaya, pendapatan, pelanggan, dan efisiensi tiap kanal</small>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="table-mkt" class="monitoring-table" aria-label="Monitoring kinerja kanal pemasaran">
+                <thead></thead>
+                <tbody></tbody>
+                <tfoot></tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -217,6 +287,10 @@
                 <h3>Alasan Utama Retur Barang</h3>
                 <small id="small-ops-reason">Jumlah kasus pengembalian berdasarkan penyebab</small>
               </div>
+              <label class="chart-filter" for="selOpsReasonYear">
+                Tahun
+                <select id="selOpsReasonYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <svg id="chart-ops-reason" viewBox="0 0 480 250" role="img"
               aria-label="Batang jumlah retur per alasan"></svg>
@@ -234,6 +308,10 @@
                 <button type="button" class="toggle-btn" data-dim="country" aria-pressed="false">Negara</button>
                 <button type="button" class="toggle-btn" data-dim="supplier" aria-pressed="false">Pemasok</button>
               </div>
+              <label class="chart-filter" for="selOpsRefundYear">
+                Tahun
+                <select id="selOpsRefundYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <svg id="chart-ops-refund" viewBox="0 0 480 250" role="img" aria-label="Batang beban refund"></svg>
           </div>
@@ -244,12 +322,34 @@
             <div class="chart-head">
               <div>
                 <h3>Tingkat Pembatalan Pesanan (%) per Kanal</h3>
-                <small id="small-ops-cancel">Klik batang untuk memfilter kanal</small>
+                <small id="small-ops-cancel">Perbandingan tingkat pembatalan pesanan per kanal</small>
               </div>
+              <label class="chart-filter" for="selOpsCancelYear">
+                Tahun
+                <select id="selOpsCancelYear"><option value="Semua">Semua Tahun</option></select>
+              </label>
             </div>
             <div class="legend-chart" data-legend="avg"></div>
             <svg id="chart-ops-cancel" viewBox="0 0 960 220" role="img"
               aria-label="Batang tingkat pembatalan per kanal"></svg>
+          </div>
+        </div>
+
+        <div class="baris-1">
+          <div class="chart-box monitoring-box">
+            <div class="chart-head">
+              <div>
+                <h3>Monitoring Retur dan Refund</h3>
+                <small>Jumlah kasus, nilai refund, dan kontribusi per alasan retur</small>
+              </div>
+            </div>
+            <div class="table-scroll">
+              <table id="table-ops" class="monitoring-table" aria-label="Monitoring retur dan refund per alasan">
+                <thead></thead>
+                <tbody></tbody>
+                <tfoot></tfoot>
+              </table>
+            </div>
           </div>
         </div>
       </section>

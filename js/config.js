@@ -1,60 +1,57 @@
 // Target tetap tingkat perusahaan (sesuai laporan, Tabel 3.6)
 export const TARGETS = { gpm: 34.2, aov: 540, ocr: 88.7, ret: 6.7, roas: 15.1, cac: 40.6, ctr: 3.0 };
 
-// Baseline 36 bulan (Jan 2022 - Des 2024)
-export const BASELINES = { gpm: 33.86, aov: 529.56, ocr: 87.83, ret: 7.13, roas: 13.86, cac: 44.06, ctr: 2.70 };
-
 // Warna status: satu arti di seluruh dashboard
-export const COLORS = { ok: "#2a7650", bad: "#d9728f", neutral: "#7a98b2", dim: "#d5dfd8", trend: "#4a7391" };
+export const COLORS = { ok: "#315e78", bad: "#c49a35", neutral: "#8b9eaa", dim: "#e5edf1", trend: "#244d67" };
 
 // Definisi tiap KPI. hi = true berarti makin tinggi makin baik.
 export const KPI_SPEC = {
     gpm: {
-        nama: "Margin Laba Kotor (GPM)", group: "hasil", hi: true,
+        nama: "Margin Laba Kotor (GPM)", label: "Margin laba (GPM)", group: "hasil", hi: true,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
         info: "Laba kotor ÷ pendapatan, hanya pesanan selesai. Makin tinggi makin baik."
     },
     aov: {
-        nama: "Rata-Rata Nilai Pesanan (AOV)", group: "hasil", hi: true,
+        nama: "Rata-Rata Nilai Pesanan (AOV)", label: "Nilai pesanan (AOV)", group: "hasil", hi: true,
         f: v => "$" + d3.format(",.2f")(v), gap: v => "$" + d3.format(",.2f")(v),
         info: "Pendapatan ÷ jumlah pesanan selesai. Makin tinggi makin baik."
     },
     ocr: {
-        nama: "Tingkat Penyelesaian Pesanan (OCR)", group: "hasil", hi: true,
+        nama: "Tingkat Penyelesaian Pesanan (OCR)", label: "Pesanan selesai (OCR)", group: "hasil", hi: true,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
         info: "Pesanan selesai ÷ semua pesanan (selesai + refund + dibatalkan)."
     },
     ret: {
-        nama: "Tingkat Pengembalian Barang (Retur)", group: "hasil", hi: false,
+        nama: "Tingkat Pengembalian Barang (Retur)", label: "Tingkat retur", group: "hasil", hi: false,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
         info: "Pesanan berstatus refund/retur ÷ semua pesanan (termasuk yang dibatalkan). Makin rendah makin baik."
     },
     roas: {
-        nama: "Imbal Hasil Belanja Iklan (ROAS, bruto)", group: "pendorong", hi: true,
+        nama: "Imbal Hasil Belanja Iklan (ROAS, bruto)", label: "Hasil iklan (ROAS)", group: "pendorong", hi: true,
         f: v => v.toFixed(2) + "x", gap: v => v.toFixed(2) + "x",
         info: "Pendapatan iklan ÷ biaya iklan. Bersifat bruto: pendapatan mencakup pesanan batal dan refund."
     },
     cac: {
-        nama: "Biaya Akuisisi Pelanggan (CAC)", group: "pendorong", hi: false,
+        nama: "Biaya Akuisisi Pelanggan (CAC)", label: "Biaya akuisisi (CAC)", group: "pendorong", hi: false,
         f: v => "$" + d3.format(",.2f")(v), gap: v => "$" + d3.format(",.2f")(v),
         info: "Biaya iklan ÷ pembeli aktif per kanal (bukan pelanggan baru murni). Makin rendah makin baik."
     },
     ctr: {
-        nama: "Rasio Klik Tayang (CTR)", group: "pendorong", hi: true,
+        nama: "Rasio Klik Tayang (CTR)", label: "Rasio klik (CTR)", group: "pendorong", hi: true,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
         info: "Klik iklan ÷ tayangan iklan. Makin tinggi makin baik."
     }
 };
 
 export const KPI_GROUPS = [
-    { id: "hasil", title: "KPI hasil (lagging)", ids: ["gpm", "aov", "ocr", "ret"] },
-    { id: "pendorong", title: "KPI pendorong pemasaran (leading)", ids: ["roas", "cac", "ctr"] }
+    { id: "hasil", title: "Kinerja Bisnis", ids: ["gpm", "aov", "ocr", "ret"] },
+    { id: "pendorong", title: "Pemasaran", ids: ["roas", "cac", "ctr"] }
 ];
 
 export const TAB_META = {
     ringkasan: {
         title: "Ringkasan Umum Performa Bisnis",
-        desc: "Gambaran singkat pendapatan, margin laba, penyelesaian pesanan, dan efisiensi iklan."
+        desc: "Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis."
     },
     transaksi: {
         title: "Transaksi & Profitabilitas",
@@ -68,21 +65,6 @@ export const TAB_META = {
         title: "Retur & Operasional Pesanan",
         desc: "Identifikasi penyebab retur, beban refund, dan tingkat pembatalan pesanan."
     }
-};
-
-// Filter yang berlaku di tiap tab
-export const FILTER_APPLIES = {
-    ringkasan: { tahun: true, kategori: true, negara: true, channel: true },
-    transaksi: { tahun: true, kategori: true, negara: true, channel: true },
-    pemasaran: { tahun: true, kategori: false, negara: false, channel: true },
-    operasional: { tahun: true, kategori: true, negara: true, channel: true }
-};
-
-export const FILTER_LABEL = { tahun: "Tahun", kategori: "Kategori", negara: "Negara", channel: "Kanal" };
-
-// Id elemen <select> untuk tiap filter
-export const FILTER_SELECT = {
-    tahun: "#selTahun", kategori: "#selKategori", negara: "#selNegara", channel: "#selChannel"
 };
 
 export const LABEL_CHANNEL = {
@@ -102,10 +84,19 @@ export const BULAN = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "S
 
 export const state = {
     tab: "ringkasan",
-    tahun: "Semua",
-    kategori: "Semua",
-    negara: "Semua",
-    channel: "Semua",
+    gpmCountry: "Semua",
+    ocrYear: "Semua",
+    statusChannel: "Semua",
+    cacChannel: "Semua",
+    txGpmCountry: "Semua",
+    txAovYear: "Semua",
+    txCountryYear: "Semua",
+    mktRoasYear: "Semua",
+    mktCacYear: "Semua",
+    mktTrendYear: "Semua",
+    opsReasonYear: "Semua",
+    opsRefundYear: "Semua",
+    opsCancelYear: "Semua",
     mktMetric: "cac",
     mktGroup: "Semua",
     opsDim: "category"

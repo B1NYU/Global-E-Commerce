@@ -1,5 +1,4 @@
-import { COLORS, TARGETS, BASELINES, BULAN, KPI_SPEC, KPI_GROUPS } from "./config.js";
-import { state } from "./config.js";
+import { COLORS, TARGETS, BULAN, KPI_SPEC, KPI_GROUPS, state } from "./config.js";
 
 export const fmtYM = ym => BULAN[+ym.slice(5, 7) - 1] + " " + ym.slice(2, 4);
 
@@ -77,8 +76,6 @@ function renderLegends() {
     document.querySelectorAll("[data-legend]").forEach(el => {
         el.innerHTML = LEGENDS[el.dataset.legend];
     });
-    document.getElementById("legend-ring-trend").innerHTML =
-        `<span class="lg"><i class="sw" style="background:rgba(217,114,143,0.18)"></i>Nov–Des (musim puncak)</span>`;
 }
 
 export function setupStaticElements() {
@@ -131,46 +128,6 @@ export async function loadData() {
 
     return { sales, marketing, returns, supplierReturns, paid };
 }
-
-// ---------- Filter data ----------
-/* ============================================================
-   filters.js — menyaring dataset berdasarkan state filter
-   ============================================================ */
-
-
-// `abaikan` = nama filter yang sengaja dilewati (dipakai grafik yang
-// menampilkan semua pilihan pada dimensi itu, mis. semua kategori).
-export function filterSales(db, abaikan = null) {
-    return db.sales.filter(d =>
-        (state.tahun === "Semua" || d.year === state.tahun) &&
-        (abaikan === "kategori" || state.kategori === "Semua" || d.category === state.kategori) &&
-        (abaikan === "negara" || state.negara === "Semua" || d.country === state.negara) &&
-        (abaikan === "channel" || state.channel === "Semua" || d.channel === state.channel)
-    );
-}
-
-export function filterMarketing(db, abaikan = null) {
-    return db.marketing.filter(d =>
-        (state.tahun === "Semua" || d.year === state.tahun) &&
-        (abaikan === "channel" || state.channel === "Semua" || d.channel === state.channel)
-    );
-}
-
-// Data retur tidak memuat kanal, jadi hanya tahun, kategori, dan negara.
-export function filterReturns(rows) {
-    return rows.filter(d =>
-        (state.tahun === "Semua" || d.year === state.tahun) &&
-        (state.kategori === "Semua" || d.category === state.kategori) &&
-        (state.negara === "Semua" || d.country === state.negara)
-    );
-}
-
-// Irisan = filter selain tahun (kategori / negara / kanal)
-export const irisanAktif = () =>
-    state.kategori !== "Semua" || state.negara !== "Semua" || state.channel !== "Semua";
-
-export const filterAktif = () =>
-    state.tahun !== "Semua" || irisanAktif();
 
 // ---------- Hitung KPI ----------
 /* ============================================================
@@ -231,43 +188,39 @@ export function bangunKartu(m) {
 
 const STATUS_TEXT = { ok: "Tercapai", near: "Hampir tercapai", miss: "Belum tercapai" };
 
-function gapText(c) {
-    if (c.ok) return `Lebih baik ${c.gap(c.selisih)} dari target`;
-    if (c.hi) return `Kurang ${c.gap(c.selisih)} dari target`;
-    return `Lebih tinggi ${c.gap(c.selisih)} dari batas`;
-}
-
-function renderCard(grid, c, bandingkan) {
+function renderCard(grid, c) {
     const card = grid.append("article").attr("class", "kartu " + c.status);
 
     const top = card.append("div").attr("class", "kartu-top");
-    top.append("div").attr("class", "nama").text(c.nama);
+    top.append("div").attr("class", "nama").text(c.label);
     top.append("button").attr("type", "button").attr("class", "info")
         .attr("aria-label", "Definisi " + c.nama + ": " + c.info)
         .attr("data-tip", c.info).text("ⓘ");
 
-    card.append("div").attr("class", "nilai").text(c.ada ? c.f(c.v) : "–");
-
-    const row = card.append("div").attr("class", "status-row");
+    const row = card.append("div").attr("class", "nilai-row");
+    row.append("div").attr("class", "nilai").text(c.ada ? c.f(c.v) : "–");
     if (!c.ada) {
         row.append("span").attr("class", "pill").text("Tidak ada data");
     } else {
         row.append("span").attr("class", "pill " + c.status).text(STATUS_TEXT[c.status]);
-        row.append("span").attr("class", "gap").text(gapText(c));
-        card.append("div").attr("class", "progress")
-            .append("span").style("width", (c.ok ? 100 : Math.max(2, c.progress * 100)) + "%");
     }
 
-    card.append("div").attr("class", "detail").text(
-        `${irisanAktif() ? "Target perusahaan" : "Target"} ${c.hi ? "≥" : "≤"} ${c.f(TARGETS[c.id])}` +
-        (bandingkan ? ` · Rata-rata 2022–2024: ${c.f(BASELINES[c.id])}` : "")
-    );
+    const detail = card.append("div").attr("class", "detail");
+    detail.append("span").text(`Target ${c.hi ? "≥" : "≤"} ${c.f(TARGETS[c.id])}`);
 }
 
 export function renderKPI(cards) {
     const box = d3.select("#kpi");
     box.html("");
-    const bandingkan = filterAktif();
+
+    if (state.tab === "ringkasan") {
+        const sec = box.append("div").attr("class", "kpi-group");
+        sec.append("h2").text("Indikator Utama");
+        const grid = sec.append("div").attr("class", "kpi-grid")
+            .style("--cols", Math.min(cards.length, 3));
+        cards.forEach(c => renderCard(grid, c));
+        return;
+    }
 
     KPI_GROUPS.forEach(g => {
         const items = cards.filter(c => g.ids.includes(c.id));
@@ -276,16 +229,19 @@ export function renderKPI(cards) {
         const sec = box.append("div").attr("class", "kpi-group");
         sec.append("h2").text(g.title);
         const grid = sec.append("div").attr("class", "kpi-grid")
-            .style("--cols", state.tab === "ringkasan" ? 4 : Math.min(items.length, 4));
+            .style("--cols", Math.min(items.length, 4));
 
-        items.forEach(c => renderCard(grid, c, bandingkan));
+        items.forEach(c => renderCard(grid, c));
     });
 }
 
 // Hitung KPI lalu tampilkan. `displayedIds` membatasi KPI yang muncul (null = semua).
 export function updateKPIUtama(salesRows, mktRows, displayedIds = null) {
     const cards = bangunKartu(hitungMetrik(salesRows, mktRows));
-    renderKPI(displayedIds ? cards.filter(c => displayedIds.includes(c.id)) : cards);
+    const displayedCards = displayedIds
+        ? displayedIds.map(id => cards.find(c => c.id === id)).filter(Boolean)
+        : cards;
+    renderKPI(displayedCards);
     return cards;
 }
 
@@ -297,7 +253,7 @@ export function updateKPIUtama(salesRows, mktRows, displayedIds = null) {
 
 export function drawHBar({
     svgId, data, labelKey, valKey, fmtVal, fmtAxis,
-    colorFn, onClick, tipFn, ariaFn, extraTxt,
+    colorFn, tipFn, ariaFn, extraTxt,
     targetVal, targetTxt, refKind = "target",
     W = 480, H = 250, left = 122, right = 76
 }) {
@@ -306,8 +262,8 @@ export function drawHBar({
 
     if (!data.length) {
         svg.append("text").attr("x", W / 2).attr("y", H / 2)
-            .attr("text-anchor", "middle").style("fill", "#5a695f").style("font-size", "13px")
-            .text("Tidak ada data untuk filter ini.");
+            .attr("text-anchor", "middle").style("fill", "#748897").style("font-size", "13px")
+            .text("Tidak ada data.");
         return;
     }
 
@@ -330,30 +286,23 @@ export function drawHBar({
 
     // Batang
     const bars = g.selectAll("rect.bar").data(data).join("rect")
-        .attr("class", onClick ? "bar clickable" : "bar")
+        .attr("class", "bar")
         .attr("rx", 4).attr("x", 0)
         .attr("y", d => y(d[labelKey])).attr("height", y.bandwidth())
         .attr("width", 0).attr("fill", colorFn)
         .attr("tabindex", 0)
-        .attr("role", onClick ? "button" : "img")
+        .attr("role", "img")
         .attr("aria-label", d => ariaFn ? ariaFn(d) : `${d[labelKey]}: ${fmtVal(d[valKey])}`);
-
-    if (onClick) {
-        bars.on("click", (_, d) => onClick(d));
-        bars.on("keydown", (ev, d) => {
-            if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); onClick(d); }
-        });
-    }
 
     bars
         .on("mouseenter", function (ev, d) {
-            d3.select(this).attr("stroke", "#2b362f").attr("stroke-width", 1.5);
+            d3.select(this).attr("stroke", "#18364b").attr("stroke-width", 1.5);
             showTip(ev, tipFn(d));
         })
         .on("mousemove", moveTip)
         .on("mouseleave", function () { d3.select(this).attr("stroke", "none"); hideTip(); })
         .on("focus", function (ev, d) {
-            d3.select(this).attr("stroke", "#2b362f").attr("stroke-width", 2.5);
+            d3.select(this).attr("stroke", "#18364b").attr("stroke-width", 2.5);
             tipAtEl(this, tipFn(d));
         })
         .on("blur", function () { d3.select(this).attr("stroke", "none"); hideTip(); });
