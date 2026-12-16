@@ -213,9 +213,6 @@ function renderCard(grid, c) {
 
     const top = card.append("div").attr("class", "kartu-top");
     top.append("div").attr("class", "nama").text(c.label);
-    top.append("button").attr("type", "button").attr("class", "info")
-        .attr("aria-label", "Definisi " + c.nama + ": " + c.info)
-        .attr("data-tip", c.info).text("ⓘ");
 
     const row = card.append("div").attr("class", "nilai-row");
     row.append("div").attr("class", "nilai").text(c.ada ? c.f(c.v) : "–");

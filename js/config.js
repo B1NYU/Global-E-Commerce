@@ -7,39 +7,32 @@ export const COLORS = { ok: "#4d7cff", bad: "#f0a45d", neutral: "#4d7cff", dim: 
 // Definisi tiap KPI. hi = true berarti makin tinggi makin baik.
 export const KPI_SPEC = {
     gpm: {
-        nama: "Margin Laba Kotor (GPM)", label: "Margin laba (GPM)", group: "hasil", hi: true,
+        label: "Margin laba (GPM)", group: "hasil", hi: true,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
-        info: "Laba kotor ÷ pendapatan, hanya pesanan selesai. Makin tinggi makin baik."
     },
     aov: {
-        nama: "Rata-Rata Nilai Pesanan (AOV)", label: "Nilai pesanan (AOV)", group: "hasil", hi: true,
+        label: "Nilai pesanan (AOV)", group: "hasil", hi: true,
         f: v => "$" + d3.format(",.2f")(v), gap: v => "$" + d3.format(",.2f")(v),
-        info: "Pendapatan ÷ jumlah pesanan selesai. Makin tinggi makin baik."
     },
     ocr: {
-        nama: "Tingkat Penyelesaian Pesanan (OCR)", label: "Pesanan selesai (OCR)", group: "hasil", hi: true,
+        label: "Pesanan selesai (OCR)", group: "hasil", hi: true,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
-        info: "Pesanan selesai ÷ semua pesanan (selesai + refund + dibatalkan)."
     },
     ret: {
-        nama: "Tingkat Pengembalian Barang (Retur)", label: "Tingkat retur", group: "hasil", hi: false,
+        label: "Tingkat retur", group: "hasil", hi: false,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
-        info: "Pesanan berstatus refund/retur ÷ semua pesanan (termasuk yang dibatalkan). Makin rendah makin baik."
     },
     roas: {
-        nama: "Imbal Hasil Belanja Iklan (ROAS, bruto)", label: "Hasil iklan (ROAS)", group: "pendorong", hi: true,
+        label: "Hasil iklan (ROAS)", group: "pendorong", hi: true,
         f: v => v.toFixed(2) + "x", gap: v => v.toFixed(2) + "x",
-        info: "Pendapatan iklan ÷ biaya iklan. Bersifat bruto: pendapatan mencakup pesanan batal dan refund."
     },
     cac: {
-        nama: "Biaya Akuisisi Pelanggan (CAC)", label: "Biaya akuisisi (CAC)", group: "pendorong", hi: false,
+        label: "Biaya akuisisi (CAC)", group: "pendorong", hi: false,
         f: v => "$" + d3.format(",.2f")(v), gap: v => "$" + d3.format(",.2f")(v),
-        info: "Biaya iklan ÷ pembeli aktif per kanal (bukan pelanggan baru murni). Makin rendah makin baik."
     },
     ctr: {
-        nama: "Rasio Klik Tayang (CTR)", label: "Rasio klik (CTR)", group: "pendorong", hi: true,
+        label: "Rasio klik (CTR)", group: "pendorong", hi: true,
         f: v => v.toFixed(2) + "%", gap: v => v.toFixed(2) + " poin",
-        info: "Klik iklan ÷ tayangan iklan. Makin tinggi makin baik."
     }
 };
 

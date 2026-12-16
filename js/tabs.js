@@ -4,6 +4,7 @@ import {
     showTip, moveTip, tipAtEl, hideTip,
     updateKPIUtama, getChartSize, drawHBar
 } from "./helpers.js";
+import { getCrossFilters } from "./filters.js";
 
 const COUNTRY_LABEL_OFFSETS = {
     Australia: { dx: 10, dy: 2, anchor: "start" },
@@ -285,7 +286,9 @@ function renderTransactionTable(rows) {
         { label: "AOV", numeric: true },
         { label: "Status target GPM" }
     ];
+    const selectedCategory = getCrossFilters().category;
     const toRow = d => ({
+        rowClass: d.nama === selectedCategory ? "cross-selected-row" : null,
         cells: [
             tableCell(d.nama),
             tableCell(fmtNum(d.orders), "numeric"),
@@ -581,7 +584,9 @@ function renderMarketingTable(channels, mktRows) {
         { label: "CAC", numeric: true },
         { label: "CTR", numeric: true }
     ];
+    const selectedChannel = getCrossFilters().channel;
     const toRow = d => ({
+        rowClass: d.raw === selectedChannel ? "cross-selected-row" : null,
         cells: [
             tableCell(d.nama),
             tableCell(fmtMoney0(d.spend), "numeric"),
@@ -646,6 +651,7 @@ function drawReturnReasons(reasonAgg) {
 function renderReturnsTable(reasonAgg) {
     const totalReturns = d3.sum(reasonAgg, d => d.nReturns);
     const totalRefund = d3.sum(reasonAgg, d => d.refund);
+    const selectedReason = getCrossFilters().reason;
     const columns = [
         { label: "Alasan retur" },
         { label: "Kasus retur", numeric: true },
@@ -654,6 +660,7 @@ function renderReturnsTable(reasonAgg) {
         { label: "Rata-rata refund/kasus", numeric: true }
     ];
     const toRow = d => ({
+        rowClass: d.raw === selectedReason ? "cross-selected-row" : null,
         cells: [
             tableCell(d.nama),
             tableCell(fmtNum(d.nReturns), "numeric"),
@@ -728,7 +735,7 @@ function drawCancelRate(salesNoChan) {
     if (cancelAgg.length > 1) {
         const rentang = cancelAgg[0].rate - cancelAgg[cancelAgg.length - 1].rate;
         d3.select("#small-ops-cancel")
-            .text(`Perbedaan tingkat pembatalan tertinggi–terendah: ${rentang.toFixed(2)} poin · ${state.year === "Semua" ? "2022–2024" : state.year}`);
+            .text(`Perbedaan tingkat pembatalan tertinggi–terendah: ${rentang.toFixed(2)} poin`);
     }
 
     drawHBar({
@@ -748,7 +755,7 @@ export function renderOperasional({ salesFull, mktFull, salesNoChan, retFiltered
     const reasonRows = filterByYear(retFiltered, state.year);
     const reasonAgg = Array.from(
         d3.rollup(reasonRows, v => ({ nReturns: d3.sum(v, d => d.nReturns), refund: d3.sum(v, d => d.refund) }), d => d.reason),
-        ([raw, v]) => ({ nama: LABEL_REASON[raw] || raw, ...v })
+        ([raw, v]) => ({ raw, nama: LABEL_REASON[raw] || raw, ...v })
     ).sort((a, b) => b.nReturns - a.nReturns);
 
     drawReturnReasons(reasonAgg);

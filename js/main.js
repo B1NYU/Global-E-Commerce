@@ -1,7 +1,28 @@
-import { applyFilters, initFilters } from "./filters.js";
+import { applyCrossHighlights, applyFilters, initFilters } from "./filters.js";
 import { TAB_META, LABEL_CHANNEL, state } from "./config.js";
 import { setupStaticElements, loadData, hideTip } from "./helpers.js";
 import { renderRingkasan, renderTransaksi, renderPemasaran, renderOperasional } from "./tabs.js";
+
+const filterWidthContext = document.createElement("canvas").getContext("2d");
+
+function fitFilterSelectWidths() {
+    if (!filterWidthContext) {
+        throw new Error("Tidak dapat mengukur lebar dropdown filter.");
+    }
+
+    document.querySelectorAll(".page-controls select, .chart-filter select").forEach(select => {
+        const selectedOption = select.options[select.selectedIndex];
+        if (!selectedOption) return;
+
+        const style = getComputedStyle(select);
+        filterWidthContext.font = `${style.fontWeight} ${style.fontSize} ${style.fontFamily}`;
+        const textWidth = filterWidthContext.measureText(selectedOption.text).width;
+        const horizontalSpace = ["paddingLeft", "paddingRight", "borderLeftWidth", "borderRightWidth"]
+            .reduce((total, property) => total + parseFloat(style[property]), 0);
+
+        select.style.width = `${Math.ceil(textWidth + horizontalSpace)}px`;
+    });
+}
 
 function populateChartFilterOptions(db) {
     const fill = (selector, values, allLabel, labelFn = value => value) => {
@@ -13,11 +34,11 @@ function populateChartFilterOptions(db) {
 
     const years = unique([...db.sales, ...db.marketing, ...db.returns, ...db.supplierReturns], "year");
 
-    fill("#selGpmCountry", unique(db.sales, "country"), "Semua Negara");
-    fill("#selYear", years, "Semua Tahun");
+    fill("#selGpmCountry", unique(db.sales, "country"), "Semua");
+    fill("#selYear", years, "Semua");
     fill("#selStatusChannel", unique(db.sales, "channel"), "Semua Kanal", d => LABEL_CHANNEL[d] || d);
     fill("#selCacChannel", unique(db.marketing, "channel"), "Semua Kanal", d => LABEL_CHANNEL[d] || d);
-    fill("#selTxGpmCountry", unique(db.sales, "country"), "Semua Negara");
+    fill("#selTxGpmCountry", unique(db.sales, "country"), "Semua");
 }
 
 // ---------- Render terpusat ----------
@@ -33,7 +54,7 @@ const TAB_RENDERERS = {
     operasional: renderOperasional
 };
 
-// Subjudul tiap grafik + keterangan periode
+// Subjudul tiap grafik
 const SUBTITLES = {
     "#small-kpi-gpm": "Perbandingan GPM kategori terhadap target",
     "#small-kpi-ocr": "Warna semakin gelap menunjukkan OCR makin dekat atau mencapai target",
@@ -50,18 +71,6 @@ const SUBTITLES = {
     "#small-ops-cancel": "Perbandingan tingkat pembatalan pesanan per kanal"
 };
 
-const YEAR_FILTERED_SUBTITLES = new Set([
-    "#small-kpi-ocr",
-    "#small-tx-aov",
-    "#small-tx-country",
-    "#small-mkt-roas",
-    "#small-mkt-cac",
-    "#small-mkt-trend",
-    "#small-ops-reason",
-    "#small-ops-refund",
-    "#small-ops-cancel"
-]);
-
 function updateHeaderAndSubtitles() {
     const meta = TAB_META[state.tab];
     d3.select("#pageTitle").text(meta.title);
@@ -69,18 +78,16 @@ function updateHeaderAndSubtitles() {
     desc.text(meta.desc).attr("hidden", state.tab === "ringkasan" ? true : null);
 
     Object.entries(SUBTITLES).forEach(([selector, teks]) => {
-        const periode = YEAR_FILTERED_SUBTITLES.has(selector) && state.year !== "Semua"
-            ? state.year
-            : "2022–2024";
         const country = selector === "#small-tx-gpm" && state.txGpmCountry !== "Semua"
             ? ` · ${state.txGpmCountry}`
             : "";
-        d3.select(selector).text(`${teks}${country} · ${periode}`);
+        d3.select(selector).text(`${teks}${country}`);
     });
 }
 
 function createRenderer(db) {
     function render() {
+        fitFilterSelectWidths();
         updateHeaderAndSubtitles();
 
         const ctx = {
@@ -96,6 +103,7 @@ function createRenderer(db) {
         };
 
         TAB_RENDERERS[state.tab](ctx);
+        applyCrossHighlights();
     }
     return render;
 }
