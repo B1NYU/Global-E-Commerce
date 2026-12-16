@@ -10,23 +10,13 @@ function populateChartFilterOptions(db) {
     };
     const unique = (rows, key) => [...new Set(rows.map(d => d[key]))].sort();
 
-    const salesYears = unique(db.sales, "year");
-    const marketingYears = unique(db.marketing, "year");
-    const returnYears = unique([...db.returns, ...db.supplierReturns], "year");
+    const years = unique([...db.sales, ...db.marketing, ...db.returns, ...db.supplierReturns], "year");
 
     fill("#selGpmCountry", unique(db.sales, "country"), "Semua Negara");
-    fill("#selOcrYear", salesYears, "Semua Tahun");
+    fill("#selYear", years, "Semua Tahun");
     fill("#selStatusChannel", unique(db.sales, "channel"), "Semua Kanal", d => LABEL_CHANNEL[d] || d);
     fill("#selCacChannel", unique(db.marketing, "channel"), "Semua Kanal", d => LABEL_CHANNEL[d] || d);
     fill("#selTxGpmCountry", unique(db.sales, "country"), "Semua Negara");
-    fill("#selTxAovYear", salesYears, "Semua Tahun");
-    fill("#selTxCountryYear", salesYears, "Semua Tahun");
-    fill("#selMktRoasYear", marketingYears, "Semua Tahun");
-    fill("#selMktCacYear", marketingYears, "Semua Tahun");
-    fill("#selMktTrendYear", marketingYears, "Semua Tahun");
-    fill("#selOpsReasonYear", returnYears, "Semua Tahun");
-    fill("#selOpsRefundYear", returnYears, "Semua Tahun");
-    fill("#selOpsCancelYear", salesYears, "Semua Tahun");
 }
 
 // ---------- Render terpusat ----------
@@ -59,27 +49,28 @@ const SUBTITLES = {
     "#small-ops-cancel": "Perbandingan tingkat pembatalan pesanan per kanal"
 };
 
+const YEAR_FILTERED_SUBTITLES = new Set([
+    "#small-kpi-ocr",
+    "#small-tx-aov",
+    "#small-tx-country",
+    "#small-mkt-roas",
+    "#small-mkt-cac",
+    "#small-mkt-trend",
+    "#small-ops-reason",
+    "#small-ops-refund",
+    "#small-ops-cancel"
+]);
+
 function updateHeaderAndSubtitles() {
     const meta = TAB_META[state.tab];
     d3.select("#pageTitle").text(meta.title);
     const desc = d3.select("#pageDesc");
     desc.text(meta.desc).attr("hidden", state.tab === "ringkasan" ? true : null);
 
-    const periods = {
-        "#small-kpi-ocr": state.ocrYear,
-        "#small-tx-aov": state.txAovYear,
-        "#small-tx-country": state.txCountryYear,
-        "#small-mkt-roas": state.mktRoasYear,
-        "#small-mkt-cac": state.mktCacYear,
-        "#small-mkt-trend": state.mktTrendYear,
-        "#small-ops-reason": state.opsReasonYear,
-        "#small-ops-refund": state.opsRefundYear,
-        "#small-ops-cancel": state.opsCancelYear
-    };
-
     Object.entries(SUBTITLES).forEach(([selector, teks]) => {
-        const selectedPeriod = periods[selector];
-        const periode = selectedPeriod && selectedPeriod !== "Semua" ? selectedPeriod : "2022–2024";
+        const periode = YEAR_FILTERED_SUBTITLES.has(selector) && state.year !== "Semua"
+            ? state.year
+            : "2022–2024";
         const country = selector === "#small-tx-gpm" && state.txGpmCountry !== "Semua"
             ? ` · ${state.txGpmCountry}`
             : "";
@@ -125,23 +116,27 @@ function setPressed(selector, attr, val) {
 function bindChartFilters(render) {
     [
         ["#selGpmCountry", "gpmCountry"],
-        ["#selOcrYear", "ocrYear"],
         ["#selStatusChannel", "statusChannel"],
         ["#selCacChannel", "cacChannel"],
-        ["#selTxGpmCountry", "txGpmCountry"],
-        ["#selTxAovYear", "txAovYear"],
-        ["#selTxCountryYear", "txCountryYear"],
-        ["#selMktRoasYear", "mktRoasYear"],
-        ["#selMktCacYear", "mktCacYear"],
-        ["#selMktTrendYear", "mktTrendYear"],
-        ["#selOpsReasonYear", "opsReasonYear"],
-        ["#selOpsRefundYear", "opsRefundYear"],
-        ["#selOpsCancelYear", "opsCancelYear"]
+        ["#selTxGpmCountry", "txGpmCountry"]
     ].forEach(([selector, key]) => {
         d3.select(selector).on("change", e => {
             state[key] = e.target.value;
             render();
         });
+    });
+
+    d3.select("#selYear").on("change", e => {
+        state.year = e.target.value;
+        render();
+    });
+}
+
+function bindYearReset(render) {
+    d3.select("#reset-year-filters").on("click", () => {
+        state.year = "Semua";
+        d3.select("#selYear").property("value", "Semua");
+        render();
     });
 }
 
@@ -173,6 +168,7 @@ function bindToggles(render) {
 
 function bindEvents(render) {
     bindChartFilters(render);
+    bindYearReset(render);
     bindNavigation(render);
     bindToggles(render);
 

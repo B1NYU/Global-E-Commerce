@@ -33,6 +33,14 @@ function filterByYear(rows, year) {
     return year === "Semua" ? rows : rows.filter(d => d.year === year);
 }
 
+function updateKpiForSelectedYear(salesRows, marketingRows, displayedIds) {
+    updateKPIUtama(
+        filterByYear(salesRows, state.year),
+        filterByYear(marketingRows, state.year),
+        displayedIds
+    );
+}
+
 function renderMonitoringTable(selector, columns, rows, totalRow) {
     const table = d3.select(selector);
     table.select("thead").selectAll("*").remove();
@@ -297,7 +305,7 @@ function renderTransactionTable(rows) {
 }
 
 export function renderRingkasan({ salesFull, mktFull, worldMap }) {
-    updateKPIUtama(salesFull, mktFull, ["aov", "ctr", "roas"]);
+    updateKpiForSelectedYear(salesFull, mktFull, ["aov", "ctr", "roas"]);
 
     const gpmRows = state.gpmCountry === "Semua"
         ? salesFull
@@ -305,9 +313,9 @@ export function renderRingkasan({ salesFull, mktFull, worldMap }) {
     const categoryGpm = aggregateGpm(gpmRows, "category").sort((a, b) => a.gpm - b.gpm);
     drawGpmByCategory(categoryGpm, "#chart-kpi-gpm");
 
-    const ocrRows = state.ocrYear === "Semua"
+    const ocrRows = state.year === "Semua"
         ? salesFull
-        : salesFull.filter(d => d.year === state.ocrYear);
+        : salesFull.filter(d => d.year === state.year);
     const countryOcr = aggregateOcr(ocrRows, "country").sort((a, b) => b.total - a.total);
     drawOcrMap(countryOcr, worldMap);
 
@@ -430,14 +438,14 @@ function drawRevenueByCountry(countryAgg) {
 }
 
 export function renderTransaksi({ salesFull, mktFull }) {
-    updateKPIUtama(salesFull, mktFull, ["gpm", "aov"]);
+    updateKpiForSelectedYear(salesFull, mktFull, ["gpm", "aov"]);
 
     const categoryRows = state.txGpmCountry === "Semua"
         ? salesFull
         : salesFull.filter(d => d.country === state.txGpmCountry);
     const catAgg = aggregateGpm(categoryRows, "category").sort((a, b) => a.gpm - b.gpm);
-    const segAgg = aggregateSegment(filterByYear(salesFull, state.txAovYear));
-    const countryAgg = aggregateGpm(filterByYear(salesFull, state.txCountryYear), "country")
+    const segAgg = aggregateSegment(filterByYear(salesFull, state.year));
+    const countryAgg = aggregateGpm(filterByYear(salesFull, state.year), "country")
         .sort((a, b) => b.rev - a.rev);
 
     drawGpmByCategory(catAgg);
@@ -608,14 +616,14 @@ function aggregateMarketingChannels(rows, db) {
 }
 
 export function renderPemasaran({ db, salesFull, mktFull, mktNoChan }) {
-    updateKPIUtama(salesFull, mktFull, ["roas", "cac", "ctr"]);
+    updateKpiForSelectedYear(salesFull, mktFull, ["roas", "cac", "ctr"]);
 
     const chanAgg = aggregateMarketingChannels(mktNoChan, db);
-    const roasAgg = aggregateMarketingChannels(filterByYear(mktNoChan, state.mktRoasYear), db);
-    const cacAgg = aggregateMarketingChannels(filterByYear(mktNoChan, state.mktCacYear), db);
+    const roasAgg = aggregateMarketingChannels(filterByYear(mktNoChan, state.year), db);
+    const cacAgg = aggregateMarketingChannels(filterByYear(mktNoChan, state.year), db);
 
     drawChannelCharts(chanAgg, { roasData: roasAgg, cacData: cacAgg });
-    drawMonthlyTrend(filterByYear(mktFull, state.mktTrendYear));
+    drawMonthlyTrend(filterByYear(mktFull, state.year));
     renderMarketingTable(chanAgg, mktFull);
 }
 
@@ -720,7 +728,7 @@ function drawCancelRate(salesNoChan) {
     if (cancelAgg.length > 1) {
         const rentang = cancelAgg[0].rate - cancelAgg[cancelAgg.length - 1].rate;
         d3.select("#small-ops-cancel")
-            .text(`Perbedaan tingkat pembatalan tertinggi–terendah: ${rentang.toFixed(2)} poin · ${state.opsCancelYear === "Semua" ? "2022–2024" : state.opsCancelYear}`);
+            .text(`Perbedaan tingkat pembatalan tertinggi–terendah: ${rentang.toFixed(2)} poin · ${state.year === "Semua" ? "2022–2024" : state.year}`);
     }
 
     drawHBar({
@@ -735,9 +743,9 @@ function drawCancelRate(salesNoChan) {
 }
 
 export function renderOperasional({ salesFull, mktFull, salesNoChan, retFiltered, supFiltered }) {
-    updateKPIUtama(salesFull, mktFull, ["ocr", "ret"]);
+    updateKpiForSelectedYear(salesFull, mktFull, ["ocr", "ret"]);
 
-    const reasonRows = filterByYear(retFiltered, state.opsReasonYear);
+    const reasonRows = filterByYear(retFiltered, state.year);
     const reasonAgg = Array.from(
         d3.rollup(reasonRows, v => ({ nReturns: d3.sum(v, d => d.nReturns), refund: d3.sum(v, d => d.refund) }), d => d.reason),
         ([raw, v]) => ({ nama: LABEL_REASON[raw] || raw, ...v })
@@ -746,8 +754,8 @@ export function renderOperasional({ salesFull, mktFull, salesNoChan, retFiltered
     drawReturnReasons(reasonAgg);
     renderReturnsTable(reasonAgg);
     drawRefundBurden(
-        filterByYear(retFiltered, state.opsRefundYear),
-        filterByYear(supFiltered, state.opsRefundYear)
+        filterByYear(retFiltered, state.year),
+        filterByYear(supFiltered, state.year)
     );
-    drawCancelRate(filterByYear(salesNoChan, state.opsCancelYear));
+    drawCancelRate(filterByYear(salesNoChan, state.year));
 }

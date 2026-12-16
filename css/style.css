@@ -143,7 +143,14 @@ select:disabled {
 /* ---------- Konten utama ---------- */
 .main { flex: 1; min-width: 0; width: 100%; max-width: 1560px; margin: 0 auto; padding: 14px 24px 8px; }
 
-.page-header { margin-bottom: 10px; }
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px 22px;
+  margin-bottom: 10px;
+}
+.page-heading { flex: 1 1 280px; min-width: 0; }
 .page-header h1 {
   margin: 0 0 4px;
   font-size: clamp(20px, 2vw, 26px);
@@ -153,6 +160,38 @@ select:disabled {
   color: #f2f5fa;
 }
 .page-header p { margin: 0; font-size: 13px; color: #9eb0c6; }
+.page-controls {
+  display: flex;
+  flex: 0 1 auto;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: flex-end;
+  gap: 8px;
+}
+.page-year-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  color: var(--ink-soft);
+  font-size: 10.5px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.page-year-filter select {
+  min-width: 116px;
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.year-reset {
+  min-height: 31px;
+  padding: 5px 10px;
+  color: var(--accent-gold);
+  background: #142b49;
+  border-color: #78613a;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+.year-reset:hover { background: #1b3453; }
 
 .chart-filter {
   display: flex;
@@ -574,6 +613,8 @@ text.val {
   .sidebar { width: 100%; height: auto; position: static; padding: 14px 16px; }
   .nav-menu { flex-direction: row; flex-wrap: wrap; }
   .nav-btn { width: auto; }
+  .page-header { align-items: flex-start; flex-wrap: wrap; }
+  .page-controls { justify-content: flex-start; }
   .baris-2,
   .baris-7-5,
   .kpi-chart-grid { grid-template-columns: 1fr; }

@@ -32,8 +32,17 @@
     <!-- Area Konten Utama -->
     <main class="main">
       <header class="page-header">
-        <h1 id="pageTitle">Ringkasan Performa Bisnis</h1>
-        <p id="pageDesc" hidden>Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis.</p>
+        <div class="page-heading">
+          <h1 id="pageTitle">Ringkasan Performa Bisnis</h1>
+          <p id="pageDesc" hidden>Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis.</p>
+        </div>
+        <div class="page-controls">
+          <label class="page-year-filter" for="selYear">
+            <span>Tahun</span>
+            <select id="selYear" aria-label="Filter tahun untuk semua grafik terkait"><option value="Semua">Semua Tahun</option></select>
+          </label>
+          <button type="button" class="year-reset" id="reset-year-filters">Reset Tahun</button>
+        </div>
       </header>
 
       <div id="loading" role="status">Memuat data…</div>
@@ -52,10 +61,6 @@
                   <h3>Penyelesaian Pesanan (OCR) per Negara</h3>
                   <small id="small-kpi-ocr">Warna semakin gelap menunjukkan OCR makin dekat atau mencapai target</small>
                 </div>
-                <label class="chart-filter" for="selOcrYear">
-                  <span class="sr-only">Tahun</span>
-                  <select id="selOcrYear" aria-label="Filter Tahun"><option value="Semua">Semua Tahun</option></select>
-                </label>
               </div>
               <div class="ocr-map-legend">
                 <span>Jauh dari target</span>
@@ -147,10 +152,6 @@
                 <h3>Rata-Rata Nilai Pesanan (AOV): Reguler vs Premium</h3>
                 <small id="small-tx-aov">Evaluasi segmen pelanggan terhadap target</small>
               </div>
-              <label class="chart-filter" for="selTxAovYear">
-                Tahun
-                <select id="selTxAovYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-tx-segment" viewBox="0 0 460 270" role="img"
@@ -165,10 +166,6 @@
                 <h3>Pendapatan &amp; GPM per Negara</h3>
                 <small id="small-tx-country">Perbandingan pendapatan dan GPM per negara</small>
               </div>
-              <label class="chart-filter" for="selTxCountryYear">
-                Tahun
-                <select id="selTxCountryYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <svg id="chart-tx-country" viewBox="0 0 960 250" role="img"
               aria-label="Batang pendapatan dan GPM per negara"></svg>
@@ -215,10 +212,6 @@
                 <h3>ROAS (Imbal Hasil Iklan, bruto) per Kanal</h3>
                 <small id="small-mkt-roas">Perbandingan ROAS per kanal</small>
               </div>
-              <label class="chart-filter" for="selMktRoasYear">
-                Tahun
-                <select id="selMktRoasYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-mkt-roas" viewBox="0 0 480 250" role="img"
@@ -231,10 +224,6 @@
                 <h3>Biaya Akuisisi Pelanggan (CAC $) per Kanal</h3>
                 <small id="small-mkt-cac">Perbandingan CAC per kanal</small>
               </div>
-              <label class="chart-filter" for="selMktCacYear">
-                Tahun
-                <select id="selMktCacYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <div class="legend-chart" data-legend="target"></div>
             <svg id="chart-mkt-cac" viewBox="0 0 480 250" role="img" aria-label="Batang CAC per kanal pemasaran"></svg>
@@ -253,10 +242,6 @@
                 <button type="button" class="toggle-btn" data-metric="roas" aria-pressed="false">ROAS (x)</button>
                 <button type="button" class="toggle-btn" data-metric="ctr" aria-pressed="false">CTR (%)</button>
               </div>
-              <label class="chart-filter" for="selMktTrendYear">
-                Tahun
-                <select id="selMktTrendYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <div class="legend-chart" data-legend="trend"></div>
             <svg id="chart-mkt-trend" viewBox="0 0 960 245" role="img"
@@ -292,10 +277,6 @@
                 <h3>Alasan Utama Retur Barang</h3>
                 <small id="small-ops-reason">Jumlah kasus pengembalian berdasarkan penyebab</small>
               </div>
-              <label class="chart-filter" for="selOpsReasonYear">
-                Tahun
-                <select id="selOpsReasonYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <svg id="chart-ops-reason" viewBox="0 0 480 250" role="img"
               aria-label="Batang jumlah retur per alasan"></svg>
@@ -313,10 +294,6 @@
                 <button type="button" class="toggle-btn" data-dim="country" aria-pressed="false">Negara</button>
                 <button type="button" class="toggle-btn" data-dim="supplier" aria-pressed="false">Pemasok</button>
               </div>
-              <label class="chart-filter" for="selOpsRefundYear">
-                Tahun
-                <select id="selOpsRefundYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <svg id="chart-ops-refund" viewBox="0 0 480 250" role="img" aria-label="Batang beban refund"></svg>
           </div>
@@ -329,10 +306,6 @@
                 <h3>Tingkat Pembatalan Pesanan (%) per Kanal</h3>
                 <small id="small-ops-cancel">Perbandingan tingkat pembatalan pesanan per kanal</small>
               </div>
-              <label class="chart-filter" for="selOpsCancelYear">
-                Tahun
-                <select id="selOpsCancelYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
             </div>
             <div class="legend-chart" data-legend="avg"></div>
             <svg id="chart-ops-cancel" viewBox="0 0 960 220" role="img"
