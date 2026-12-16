@@ -177,7 +177,7 @@ function drawOcrMap(countryData, worldMap) {
 
     const color = d3.scaleLinear()
         .domain([5, 0])
-        .range(["#e4cb91", "#9a6429"])
+        .range(["#c5d3ff", "#2438c4"])
         .clamp(true);
     const marketPaths = svg.append("g").selectAll("path.ocr-map-market").data(markets).join("path")
         .attr("class", "ocr-map-market")
@@ -222,7 +222,7 @@ function aggregateTransactionStatus(rows) {
 function drawTransactionStatusPie({ statuses, total }) {
     const { svg, W, H } = getChartSize("#chart-kpi-status", 460, 280);
     svg.selectAll("*").remove();
-    const colors = { completed: COLORS.ok, refunded: "#dce6eb", cancelled: COLORS.bad };
+    const colors = { completed: COLORS.ok, refunded: "#c9d4ff", cancelled: COLORS.bad };
     const legend = d3.select("#status-legend").selectAll(".lg")
         .data(statuses).join("span").attr("class", "lg");
 
