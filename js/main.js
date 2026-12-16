@@ -45,7 +45,7 @@ const TAB_RENDERERS = {
 // Subjudul tiap grafik + keterangan periode
 const SUBTITLES = {
     "#small-kpi-gpm": "Perbandingan GPM kategori terhadap target",
-    "#small-kpi-ocr": "Warna menunjukkan capaian target · ukuran titik = jumlah pesanan",
+    "#small-kpi-ocr": "Warna semakin gelap menunjukkan OCR makin dekat atau mencapai target",
     "#small-kpi-status": "Komposisi status pesanan untuk kanal terpilih",
     "#small-kpi-cac": "Biaya iklan ÷ pelanggan aktual per kanal terpilih",
     "#small-tx-gpm": "Perbandingan margin laba kotor per kategori",
@@ -62,7 +62,8 @@ const SUBTITLES = {
 function updateHeaderAndSubtitles() {
     const meta = TAB_META[state.tab];
     d3.select("#pageTitle").text(meta.title);
-    d3.select("#pageDesc").text(meta.desc);
+    const desc = d3.select("#pageDesc");
+    desc.text(meta.desc).attr("hidden", state.tab === "ringkasan" ? true : null);
 
     const periods = {
         "#small-kpi-ocr": state.ocrYear,
@@ -92,9 +93,9 @@ function createRenderer(db) {
 
         const ctx = {
             db,
+            worldMap: db.worldMap,
             salesFull: db.sales,
             salesNoCat: db.sales,
-            salesNoCountry: db.sales,
             salesNoChan: db.sales,
             mktFull: db.marketing,
             mktNoChan: db.marketing,
@@ -174,6 +175,17 @@ function bindEvents(render) {
     bindChartFilters(render);
     bindNavigation(render);
     bindToggles(render);
+
+    let resizeTimer;
+    let lastW = window.innerWidth;
+    let lastH = window.innerHeight;
+    window.addEventListener("resize", () => {
+        if (window.innerWidth === lastW && window.innerHeight === lastH) return;
+        lastW = window.innerWidth;
+        lastH = window.innerHeight;
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(render, 120);
+    });
 }
 
 // ---------- Inisialisasi ----------
@@ -184,14 +196,21 @@ function bindEvents(render) {
 
 
 function showLoadError(err) {
-    console.error("Gagal memuat CSV:", err);
+    console.error("Gagal memuat data dashboard:", err);
     document.getElementById("loading").hidden = true;
     const errBox = document.getElementById("loadError");
     errBox.hidden = false;
     errBox.innerHTML = `
-    <strong>Perhatian:</strong> Gagal memuat file CSV dari folder <code>dataset/</code>.<br>
+    <strong>Perhatian:</strong> Gagal memuat data dari folder <code>dataset/</code>.<br>
     Buka file ini menggunakan <strong>Live Server</strong> di VS Code (klik kanan <code>index.html</code> &rarr; <em>Open with Live Server</em>).
   `;
+    if (err && err.message) {
+        const detail = document.createElement("div");
+        detail.style.marginTop = "6px";
+        detail.style.fontSize = "12px";
+        detail.textContent = "Detail: " + err.message;
+        errBox.appendChild(detail);
+    }
 }
 
 async function main() {

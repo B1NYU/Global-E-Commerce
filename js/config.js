@@ -2,7 +2,7 @@
 export const TARGETS = { gpm: 34.2, aov: 540, ocr: 88.7, ret: 6.7, roas: 15.1, cac: 40.6, ctr: 3.0 };
 
 // Warna status: satu arti di seluruh dashboard
-export const COLORS = { ok: "#315e78", bad: "#c49a35", neutral: "#8b9eaa", dim: "#e5edf1", trend: "#244d67" };
+export const COLORS = { ok: "#4f93b0", bad: "#d6a957", neutral: "#91a5bd", dim: "#314762", trend: "#91b3df" };
 
 // Definisi tiap KPI. hi = true berarti makin tinggi makin baik.
 export const KPI_SPEC = {
@@ -50,7 +50,7 @@ export const KPI_GROUPS = [
 
 export const TAB_META = {
     ringkasan: {
-        title: "Ringkasan Umum Performa Bisnis",
+        title: "Ringkasan Performa Bisnis",
         desc: "Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis."
     },
     transaksi: {
@@ -62,7 +62,7 @@ export const TAB_META = {
         desc: "Evaluasi ROAS, biaya akuisisi pelanggan (CAC), dan CTR per kanal pemasaran."
     },
     operasional: {
-        title: "Retur & Operasional Pesanan",
+        title: "Operasional & Retur Pesanan",
         desc: "Identifikasi penyebab retur, beban refund, dan tingkat pembatalan pesanan."
     }
 };

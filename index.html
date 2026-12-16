@@ -17,15 +17,14 @@
     <aside class="sidebar">
       <div>
         <div class="brand">
-          <h2>Global E-Commerce</h2>
+          <h2>GLOBAL E COMMERCE</h2>
         </div>
 
-        <div class="nav-label">Menu Analisis</div>
         <nav class="nav-menu" aria-label="Navigasi halaman dashboard">
-          <button class="nav-btn active" data-tab="ringkasan" aria-current="page">Ringkasan Umum</button>
+          <button class="nav-btn active" data-tab="ringkasan" aria-current="page">Dashboard</button>
           <button class="nav-btn" data-tab="transaksi">Transaksi &amp; Profit</button>
           <button class="nav-btn" data-tab="pemasaran">Pemasaran</button>
-          <button class="nav-btn" data-tab="operasional">Retur &amp; Operasional</button>
+          <button class="nav-btn" data-tab="operasional">Operasional</button>
         </nav>
       </div>
     </aside>
@@ -33,8 +32,8 @@
     <!-- Area Konten Utama -->
     <main class="main">
       <header class="page-header">
-        <h1 id="pageTitle">Ringkasan Umum Performa Bisnis</h1>
-        <p id="pageDesc">Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis.</p>
+        <h1 id="pageTitle">Ringkasan Performa Bisnis</h1>
+        <p id="pageDesc" hidden>Tiga kartu KPI dan empat grafik untuk gambaran cepat kinerja bisnis.</p>
       </header>
 
       <div id="loading" role="status">Memuat data…</div>
@@ -43,77 +42,83 @@
       <!-- KPI (dikelompokkan: hasil vs pendorong) -->
       <section id="kpi" aria-label="Indikator kinerja utama"></section>
 
-      <!-- TAB 1: RINGKASAN UMUM -->
+      <!-- TAB 1: DASHBOARD (RINGKASAN PERFORMA BISNIS) -->
       <section id="tab-ringkasan" class="tab-panel">
         <div class="kpi-chart-grid">
-          <div class="chart-box">
-            <div class="chart-head">
-              <div>
-                <h3>Margin Laba Kotor (GPM) per Kategori</h3>
-                <small id="small-kpi-gpm">Perbandingan GPM kategori untuk negara terpilih</small>
+          <div class="kpi-col-left">
+            <div class="chart-box ocr-map-card">
+              <div class="chart-head">
+                <div>
+                  <h3>Penyelesaian Pesanan (OCR) per Negara</h3>
+                  <small id="small-kpi-ocr">Warna semakin gelap menunjukkan OCR makin dekat atau mencapai target</small>
+                </div>
+                <label class="chart-filter" for="selOcrYear">
+                  <span class="sr-only">Tahun</span>
+                  <select id="selOcrYear" aria-label="Filter Tahun"><option value="Semua">Semua Tahun</option></select>
+                </label>
               </div>
-              <label class="chart-filter" for="selGpmCountry">
-                Negara
-                <select id="selGpmCountry"><option value="Semua">Semua Negara</option></select>
-              </label>
+              <div class="ocr-map-legend">
+                <span>Jauh dari target</span>
+                <span class="ocr-legend-scale" aria-hidden="true"></span>
+                <span>Mendekati target</span>
+                <small>Sumber peta: Natural Earth</small>
+              </div>
+              <svg id="chart-kpi-ocr" viewBox="0 0 700 300" role="img"
+                aria-label="Peta OCR per negara; warna lebih gelap berarti mendekati atau mencapai target"></svg>
             </div>
-            <div class="legend-chart" data-legend="target"></div>
-            <svg id="chart-kpi-gpm" viewBox="0 0 480 260" role="img" aria-label="Batang GPM per kategori dibanding target"></svg>
+
+            <div class="chart-box cac-card">
+              <div class="chart-head">
+                <div>
+                  <h3>Tren Biaya Akuisisi Pelanggan (CAC)</h3>
+                  <small id="small-kpi-cac">Biaya iklan ÷ pelanggan aktual per kanal terpilih</small>
+                </div>
+                <label class="chart-filter" for="selCacChannel">
+                  <span class="sr-only">Kanal</span>
+                  <select id="selCacChannel" aria-label="Filter Kanal"><option value="Semua">Semua Kanal</option></select>
+                </label>
+              </div>
+              <div class="legend-chart" data-legend="target"></div>
+              <svg id="chart-kpi-cac" viewBox="0 0 700 280" role="img" aria-label="Grafik garis tren CAC per bulan dibanding batas target"></svg>
+            </div>
           </div>
 
-          <div class="chart-box">
-            <div class="chart-head">
-              <div>
-                <h3>Penyelesaian Pesanan (OCR) per Negara</h3>
-                <small id="small-kpi-ocr">Warna menunjukkan capaian target · ukuran titik = jumlah pesanan</small>
+          <div class="kpi-col-right">
+            <div class="chart-box gpm-card">
+              <div class="chart-head">
+                <div>
+                  <h3>Margin Laba Kotor (GPM) per Kategori</h3>
+                  <small id="small-kpi-gpm">Perbandingan GPM kategori untuk negara terpilih</small>
+                </div>
+                <label class="chart-filter" for="selGpmCountry">
+                  <span class="sr-only">Negara</span>
+                  <select id="selGpmCountry" aria-label="Filter Negara"><option value="Semua">Semua Negara</option></select>
+                </label>
               </div>
-              <label class="chart-filter" for="selOcrYear">
-                Tahun
-                <select id="selOcrYear"><option value="Semua">Semua Tahun</option></select>
-              </label>
+              <div class="legend-chart" data-legend="target"></div>
+              <svg id="chart-kpi-gpm" viewBox="0 0 480 260" role="img" aria-label="Batang GPM per kategori dibanding target"></svg>
             </div>
-            <div class="legend-chart">
-              <span class="lg"><i class="sw" style="background:var(--ok)"></i>Mencapai target OCR</span>
-              <span class="lg"><i class="sw" style="background:var(--bad)"></i>Belum mencapai target</span>
-              <span class="lg">Ukuran titik = jumlah pesanan</span>
-            </div>
-            <svg id="chart-kpi-ocr" viewBox="0 0 480 280" role="img" aria-label="Peta geografis tingkat penyelesaian pesanan per negara"></svg>
-          </div>
 
-          <div class="chart-box">
-            <div class="chart-head">
-              <div>
-                <h3>Status Transaksi</h3>
-                <small id="small-kpi-status">Komposisi status pesanan untuk kanal terpilih</small>
+            <div class="chart-box status-card">
+              <div class="chart-head">
+                <div>
+                  <h3>Status Transaksi</h3>
+                  <small id="small-kpi-status">Komposisi status pesanan untuk kanal terpilih</small>
+                </div>
+                <label class="chart-filter" for="selStatusChannel">
+                  <span class="sr-only">Kanal</span>
+                  <select id="selStatusChannel" aria-label="Filter Kanal">
+                    <option value="Semua">Semua Kanal</option>
+                  </select>
+                </label>
               </div>
-              <label class="chart-filter" for="selStatusChannel">
-                Kanal
-                <select id="selStatusChannel">
-                  <option value="Semua">Semua Kanal</option>
-                </select>
-              </label>
-            </div>
-            <div class="legend-chart" id="status-legend">
-              <span class="lg"><i class="sw" style="background:var(--ok)"></i>Selesai</span>
-              <span class="lg"><i class="sw" style="background:#dce6eb"></i>Retur / Refund</span>
-              <span class="lg"><i class="sw" style="background:var(--bad)"></i>Dibatalkan</span>
-            </div>
-            <svg id="chart-kpi-status" viewBox="0 0 480 250" role="img" aria-label="Diagram pie status transaksi untuk kanal terpilih"></svg>
-          </div>
-
-          <div class="chart-box">
-            <div class="chart-head">
-              <div>
-                <h3>Tren Biaya Akuisisi Pelanggan (CAC)</h3>
-                <small id="small-kpi-cac">Biaya iklan ÷ pelanggan aktual per kanal terpilih</small>
+              <div class="legend-chart" id="status-legend">
+                <span class="lg"><i class="sw" style="background:var(--ok)"></i>Selesai</span>
+                <span class="lg"><i class="sw" style="background:#dce6eb"></i>Retur / Refund</span>
+                <span class="lg"><i class="sw" style="background:var(--bad)"></i>Dibatalkan</span>
               </div>
-              <label class="chart-filter" for="selCacChannel">
-                Kanal
-                <select id="selCacChannel"><option value="Semua">Semua Kanal</option></select>
-              </label>
+              <svg id="chart-kpi-status" viewBox="0 0 480 250" role="img" aria-label="Diagram pie status transaksi untuk kanal terpilih"></svg>
             </div>
-            <div class="legend-chart" data-legend="target"></div>
-            <svg id="chart-kpi-cac" viewBox="0 0 460 250" role="img" aria-label="Grafik garis tren CAC per bulan dibanding batas target"></svg>
           </div>
         </div>
       </section>

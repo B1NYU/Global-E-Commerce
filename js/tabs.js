@@ -2,21 +2,8 @@ import { COLORS, TARGETS, LABEL_CHANNEL, LABEL_REASON, LABEL_STATUS, state } fro
 import {
     fmtYM, fmtNum, fmtMoney0, fmtMoney2, fmtShort,
     showTip, moveTip, tipAtEl, hideTip,
-    updateKPIUtama, drawHBar
+    updateKPIUtama, getChartSize, drawHBar
 } from "./helpers.js";
-
-const COUNTRY_CENTROIDS = {
-    Australia: [133.775, -25.274],
-    Canada: [-106.347, 56.130],
-    France: [2.214, 46.228],
-    Germany: [10.452, 51.165],
-    Italy: [12.567, 41.872],
-    Netherlands: [5.291, 52.132],
-    Spain: [-3.749, 40.464],
-    Sweden: [18.644, 60.128],
-    UK: [-3.436, 55.378],
-    USA: [-95.713, 37.091]
-};
 
 const COUNTRY_LABEL_OFFSETS = {
     Australia: { dx: 10, dy: 2, anchor: "start" },
@@ -29,6 +16,10 @@ const COUNTRY_LABEL_OFFSETS = {
     Sweden: { dx: 15, dy: -17, anchor: "start" },
     UK: { dx: -27, dy: -12, anchor: "end" },
     USA: { dx: 12, dy: 18, anchor: "start" }
+};
+const COUNTRY_FEATURE_NAMES = {
+    UK: "United Kingdom",
+    USA: "United States of America"
 };
 
 const CAC_CHART = {
@@ -71,32 +62,34 @@ function renderMonitoringTable(selector, columns, rows, totalRow) {
 }
 
 function drawKpiTrend(spec, rows) {
-    const svg = d3.select("#chart-kpi-" + spec.id);
+    const { svg, W, H } = getChartSize("#chart-kpi-" + spec.id, 760, 280);
     svg.selectAll("*").remove();
     const values = rows.filter(d => Number.isFinite(d.value));
-    const W = 460, H = 250, margin = { top: 24, right: 104, bottom: 42, left: 64 };
+    const margin = { top: 18, right: 16, bottom: 38, left: 48 };
     const innerW = W - margin.left - margin.right, innerH = H - margin.top - margin.bottom;
 
     if (!values.length) {
         svg.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
-            .style("fill", "#748897").text("Tidak ada data.");
+            .style("fill", "var(--muted)").text("Tidak ada data.");
         return;
     }
 
     const extent = d3.extent(values, d => d.value);
     const min = Math.min(extent[0], spec.target), max = Math.max(extent[1], spec.target);
     const pad = Math.max((max - min) * 0.15, Math.abs(spec.target) * 0.04, 0.1);
+    const yTicks = Math.max(4, Math.min(6, Math.floor(innerH / 44)));
     const y = d3.scaleLinear()
         .domain([Math.max(0, min - pad), max + pad])
-        .nice().range([innerH, 0]);
+        .nice(yTicks).range([innerH, 0]);
     const x = d3.scalePoint().domain(values.map(d => d.ym)).range([0, innerW]).padding(0.25);
-    const tickMonths = values.length > 12 ? values.filter((_, i) => i % 3 === 0).map(d => d.ym) : values.map(d => d.ym);
+    const step = innerW >= 680 ? 2 : innerW >= 460 ? 3 : 4;
+    const tickMonths = values.length > 12 ? values.filter((_, i) => i % step === 0).map(d => d.ym) : values.map(d => d.ym);
     const g = svg.append("g").attr("transform", `translate(${margin.left},${margin.top})`);
 
     g.append("g").attr("class", "grid")
-        .call(d3.axisLeft(y).ticks(4).tickSize(-innerW).tickFormat(""));
+        .call(d3.axisLeft(y).ticks(yTicks).tickSize(-innerW).tickFormat(""));
     g.append("g").attr("class", "axis")
-        .call(d3.axisLeft(y).ticks(4).tickFormat(spec.axisFormat));
+        .call(d3.axisLeft(y).ticks(yTicks).tickFormat(spec.axisFormat));
     g.append("g").attr("class", "axis")
         .attr("transform", `translate(0,${innerH})`)
         .call(d3.axisBottom(x).tickValues(tickMonths).tickFormat(fmtYM))
@@ -107,8 +100,8 @@ function drawKpiTrend(spec, rows) {
     g.append("line").attr("class", "target-line")
         .attr("x1", 0).attr("x2", innerW).attr("y1", targetY).attr("y2", targetY);
     g.append("text").attr("class", "target-label")
-        .attr("x", innerW + 6).attr("y", targetY - 5)
-        .attr("text-anchor", "start").text(`Target ${targetOperator} ${spec.format(spec.target)}`);
+        .attr("x", innerW).attr("y", targetY - 6)
+        .attr("text-anchor", "end").text(`Target ${targetOperator} ${spec.format(spec.target)}`);
 
     const line = d3.line().x(d => x(d.ym)).y(d => y(d.value));
     g.append("path").datum(values).attr("fill", "none")
@@ -134,53 +127,77 @@ function aggregateOcr(rows, key) {
     );
 }
 
-function drawOcrMap(countryData) {
-    const svg = d3.select("#chart-kpi-ocr");
+function drawOcrMap(countryData, worldMap) {
+    const { svg, W, H } = getChartSize("#chart-kpi-ocr", 760, 320);
     svg.selectAll("*").remove();
-    const W = 480, H = 280;
-    if (!countryData.length) {
+    if (!worldMap || !Array.isArray(worldMap.features)) {
+        svg.append("rect").attr("class", "ocr-map-ocean").attr("width", W).attr("height", H);
         svg.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
-            .style("fill", "#748897").text("Tidak ada data.");
+            .style("fill", "var(--muted)").text("File peta GeoJSON tidak ditemukan.");
+        return;
+    }
+    const landFeatures = worldMap.features.filter(f => f.properties.ADMIN !== "Antarctica");
+    const mapGeo = { type: "FeatureCollection", features: landFeatures };
+    const projection = d3.geoNaturalEarth1().fitExtent([[8, 6], [W - 8, H - 6]], mapGeo);
+    const path = d3.geoPath(projection);
+    svg.append("rect").attr("class", "ocr-map-ocean").attr("width", W).attr("height", H);
+    svg.append("g").selectAll("path").data(landFeatures).join("path")
+        .attr("class", "ocr-map-land").attr("d", path);
+
+    const featuresByName = new Map(worldMap.features.map(feature => [feature.properties.ADMIN, feature]));
+    const markets = countryData.map(d => {
+        const featureName = COUNTRY_FEATURE_NAMES[d.nama] || d.nama;
+        const feature = featuresByName.get(featureName);
+        if (!feature) return null;
+
+        let shape = feature;
+        if (d.nama === "France" && feature.geometry.type === "MultiPolygon") {
+            const mainlandAndCorsica = feature.geometry.coordinates.filter(polygon => {
+                const [longitude, latitude] = d3.geoCentroid({ type: "Polygon", coordinates: polygon });
+                return longitude > -8 && longitude < 10 && latitude > 41 && latitude < 52;
+            });
+            shape = { ...feature, geometry: { type: "MultiPolygon", coordinates: mainlandAndCorsica } };
+        }
+        return { ...d, shape };
+    }).filter(Boolean);
+
+    if (!markets.length) {
+        svg.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
+            .style("fill", "var(--muted)").text("Tidak ada data.");
         return;
     }
 
-    const projection = d3.geoNaturalEarth1().fitExtent([[12, 12], [W - 12, H - 16]], { type: "Sphere" });
-    const path = d3.geoPath(projection);
-    svg.append("path").datum({ type: "Sphere" }).attr("d", path)
-        .attr("fill", "#f5f8fa").attr("stroke", "#d6e2e8");
-    svg.append("path").datum(d3.geoGraticule10()).attr("d", path)
-        .attr("fill", "none").attr("stroke", "#e5edf1").attr("stroke-width", 0.8);
-
-    const radius = d3.scaleSqrt().domain([0, d3.max(countryData, d => d.total) || 1]).range([3, 10]);
-    const points = svg.selectAll("circle.ocr-country-point").data(countryData).join("circle")
-        .attr("class", "country-point ocr-country-point")
-        .attr("cx", d => projection(COUNTRY_CENTROIDS[d.nama])[0])
-        .attr("cy", d => projection(COUNTRY_CENTROIDS[d.nama])[1])
-        .attr("r", d => radius(d.total))
-        .attr("fill", d => d.ocr >= TARGETS.ocr ? COLORS.ok : COLORS.bad)
-        .attr("stroke", "#fff").attr("stroke-width", 1.5)
-        .attr("tabindex", 0).attr("role", "img")
+    const color = d3.scaleLinear()
+        .domain([5, 0])
+        .range(["#e4cb91", "#9a6429"])
+        .clamp(true);
+    const marketPaths = svg.append("g").selectAll("path.ocr-map-market").data(markets).join("path")
+        .attr("class", "ocr-map-market")
+        .attr("d", d => path(d.shape))
+        .attr("fill", d => color(Math.max(0, TARGETS.ocr - d.ocr)))
+        .attr("tabindex", 0)
+        .attr("role", "img")
         .attr("aria-label", d => `${d.nama}: OCR ${d.ocr.toFixed(2)} persen, ${fmtNum(d.completed)} dari ${fmtNum(d.total)} pesanan.`);
 
-    const tipHtml = d => `<strong>${d.nama}</strong><br>OCR: <b>${d.ocr.toFixed(2)}%</b><br>Pesanan selesai: ${fmtNum(d.completed)} dari ${fmtNum(d.total)}`;
-    points.on("mouseenter", (ev, d) => showTip(ev, tipHtml(d)))
+    const tipHtml = d => `<strong>${d.nama}</strong><br>OCR: <b>${d.ocr.toFixed(2)}%</b><br>Target: ${TARGETS.ocr.toFixed(1)}%<br>Pesanan selesai: ${fmtNum(d.completed)} dari ${fmtNum(d.total)}`;
+    marketPaths.on("mouseenter", (ev, d) => showTip(ev, tipHtml(d)))
         .on("mousemove", moveTip).on("mouseleave", hideTip)
         .on("focus", function (ev, d) { tipAtEl(this, tipHtml(d)); })
         .on("blur", hideTip);
 
-    points.each(function (d) {
-        const [x, y] = projection(COUNTRY_CENTROIDS[d.nama]);
-        const { dx, dy, anchor } = COUNTRY_LABEL_OFFSETS[d.nama];
-        const distance = Math.hypot(dx, dy);
-        const startX = x + (dx / distance) * (radius(d.total) + 1);
-        const startY = y + (dy / distance) * (radius(d.total) + 1);
-        const endX = x + dx - (dx / distance) * 3;
-        const endY = y + dy - (dy / distance) * 3;
-        svg.append("line").attr("class", "country-map-leader")
-            .attr("x1", startX).attr("y1", startY).attr("x2", endX).attr("y2", endY);
-        svg.append("text").attr("class", "country-map-label")
-            .attr("x", x + dx).attr("y", y + dy).attr("text-anchor", anchor)
-            .attr("dominant-baseline", "middle").text(d.nama);
+    const scaleRatio = Math.max(1, Math.min(1.5, projection.scale() / 85));
+    const labels = svg.append("g");
+    markets.forEach(market => {
+        const [cx, cy] = path.centroid(market.shape);
+        const { dx, dy, anchor } = COUNTRY_LABEL_OFFSETS[market.nama] || { dx: 0, dy: 0, anchor: "start" };
+        const x = Math.max(10, Math.min(W - 10, cx + dx * scaleRatio));
+        const y = Math.max(12, Math.min(H - 12, cy + dy * scaleRatio));
+
+        labels.append("line").attr("class", "ocr-map-label-link")
+            .attr("x1", cx).attr("y1", cy).attr("x2", x).attr("y2", y);
+        labels.append("text").attr("class", "ocr-map-label")
+            .attr("x", x).attr("y", y).attr("text-anchor", anchor)
+            .attr("dominant-baseline", "middle").text(market.nama);
     });
 }
 
@@ -195,7 +212,7 @@ function aggregateTransactionStatus(rows) {
 }
 
 function drawTransactionStatusPie({ statuses, total }) {
-    const svg = d3.select("#chart-kpi-status");
+    const { svg, W, H } = getChartSize("#chart-kpi-status", 460, 280);
     svg.selectAll("*").remove();
     const colors = { completed: COLORS.ok, refunded: "#dce6eb", cancelled: COLORS.bad };
     const legend = d3.select("#status-legend").selectAll(".lg")
@@ -209,14 +226,15 @@ function drawTransactionStatusPie({ statuses, total }) {
     });
 
     if (!total) {
-        svg.append("text").attr("x", 240).attr("y", 125).attr("text-anchor", "middle")
-            .style("fill", "#748897").text("Tidak ada data.");
+        svg.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
+            .style("fill", "var(--muted)").text("Tidak ada data.");
         return;
     }
 
+    const radius = Math.max(60, Math.floor(Math.min(W, H) / 2 - 10));
     const pie = d3.pie().sort(null).value(d => d.count)(statuses);
-    const arc = d3.arc().innerRadius(0).outerRadius(92).padAngle(0.018).cornerRadius(2);
-    const group = svg.append("g").attr("transform", "translate(240,125)");
+    const arc = d3.arc().innerRadius(0).outerRadius(radius).padAngle(0.018).cornerRadius(3);
+    const group = svg.append("g").attr("transform", `translate(${W / 2},${H / 2})`);
     const tipHtml = d => `${d.data.label}: <b>${fmtNum(d.data.count)}</b> pesanan (${(d.data.count / total * 100).toFixed(1)}%)<br>Total: ${fmtNum(total)} pesanan`;
 
     group.selectAll("path").data(pie).join("path")
@@ -278,7 +296,7 @@ function renderTransactionTable(rows) {
     });
 }
 
-export function renderRingkasan({ salesFull, mktFull }) {
+export function renderRingkasan({ salesFull, mktFull, worldMap }) {
     updateKPIUtama(salesFull, mktFull, ["aov", "ctr", "roas"]);
 
     const gpmRows = state.gpmCountry === "Semua"
@@ -291,7 +309,7 @@ export function renderRingkasan({ salesFull, mktFull }) {
         ? salesFull
         : salesFull.filter(d => d.year === state.ocrYear);
     const countryOcr = aggregateOcr(ocrRows, "country").sort((a, b) => b.total - a.total);
-    drawOcrMap(countryOcr);
+    drawOcrMap(countryOcr, worldMap);
 
     const statusRows = state.statusChannel === "Semua"
         ? salesFull
@@ -345,25 +363,25 @@ function drawGpmByCategory(catAgg, svgId = "#chart-tx-gpm-cat") {
         tipFn: d => `<strong>${d.nama}</strong><br>GPM: <b>${d.gpm.toFixed(2)}%</b><br>Laba: <b>${fmtMoney0(d.prof)}</b><br>Pendapatan: ${fmtMoney0(d.rev)}`,
         ariaFn: d => `${d.nama}: GPM ${d.gpm.toFixed(1)} persen, ${d.gpm >= TARGETS.gpm ? "mencapai" : "belum mencapai"} target.`,
         targetVal: TARGETS.gpm, targetTxt: `Target ${TARGETS.gpm.toFixed(1)}%`,
-        W: 480, H: 260, left: 122
+        W: 480, H: 260, left: 106, right: 52
     });
 }
 
 // AOV Reguler vs Premium (warna mengikuti target, bukan segmen)
 function drawAovBySegment(segAgg, svgId = "#chart-tx-segment") {
-    const svgS = d3.select(svgId);
+    const { svg: svgS, W, H } = getChartSize(svgId, 600, 290);
     svgS.selectAll("*").remove();
 
     if (!segAgg.length) {
-        svgS.append("text").attr("x", 230).attr("y", 130).attr("text-anchor", "middle")
-            .style("fill", "#748897").text("Tidak ada data.");
+        svgS.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
+            .style("fill", "var(--muted)").text("Tidak ada data.");
         return;
     }
 
-    const W = 460, H = 270, mg = { top: 28, right: 100, bottom: 62, left: 56 };
+    const mg = { top: 24, right: 16, bottom: 56, left: 54 };
     const iW = W - mg.left - mg.right, iH = H - mg.top - mg.bottom;
     const g = svgS.append("g").attr("transform", `translate(${mg.left},${mg.top})`);
-    const x = d3.scaleBand().domain(segAgg.map(d => d.nama)).range([0, iW]).padding(0.42);
+    const x = d3.scaleBand().domain(segAgg.map(d => d.nama)).range([0, iW]).padding(0.36);
     const y = d3.scaleLinear().domain([0, Math.max(TARGETS.aov * 1.15, d3.max(segAgg, d => d.aov) * 1.15)]).nice().range([iH, 0]);
 
     g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-iW).tickFormat(""));
@@ -385,7 +403,7 @@ function drawAovBySegment(segAgg, svgId = "#chart-tx-segment") {
 
     const ty = y(TARGETS.aov);
     g.append("line").attr("class", "target-line").attr("x1", 0).attr("x2", iW).attr("y1", ty).attr("y2", ty);
-    g.append("text").attr("class", "target-label").attr("x", iW + 6).attr("y", ty + 4).attr("text-anchor", "start")
+    g.append("text").attr("class", "target-label").attr("x", iW).attr("y", ty - 6).attr("text-anchor", "end")
         .text(`Target ${fmtMoney0(TARGETS.aov)}`);
 
     g.selectAll("text.val").data(segAgg).join("text").attr("class", "val")
@@ -394,8 +412,8 @@ function drawAovBySegment(segAgg, svgId = "#chart-tx-segment") {
         .text(d => fmtMoney2(d.aov));
 
     g.selectAll("text.sub").data(segAgg).join("text")
-        .attr("x", d => x(d.nama) + x.bandwidth() / 2).attr("y", iH + 36)
-        .attr("text-anchor", "middle")        .style("font-size", "11.5px").style("fill", "#3a566a")
+        .attr("x", d => x(d.nama) + x.bandwidth() / 2).attr("y", iH + 34)
+        .attr("text-anchor", "middle").style("font-size", "11.5px").style("fill", "var(--ink-soft)")
         .html(d => `<tspan x="${x(d.nama) + x.bandwidth() / 2}">GPM ${d.gpm.toFixed(1)}%</tspan><tspan x="${x(d.nama) + x.bandwidth() / 2}" dy="14">${fmtNum(d.n)} pesanan</tspan>`);
 }
 
@@ -407,7 +425,7 @@ function drawRevenueByCountry(countryAgg) {
         extraTxt: d => ` · GPM ${d.gpm.toFixed(1)}%`,
         tipFn: d => `<strong>${d.nama}</strong><br>Pendapatan: <b>${fmtMoney0(d.rev)}</b><br>GPM: <b>${d.gpm.toFixed(2)}%</b>`,
         ariaFn: d => `${d.nama}: pendapatan ${fmtShort(d.rev)}, GPM ${d.gpm.toFixed(1)} persen.`,
-        W: 960, H: 250, left: 100, right: 150
+        W: 960, H: 250, left: 92, right: 136
     });
 }
 
@@ -463,7 +481,7 @@ function drawChannelCharts(chanAgg, options = {}) {
         tipFn: d => `<strong>${d.nama}</strong> (${jenis(d)})<br>ROAS bruto: <b>${d.roas.toFixed(2)}x</b><br>Biaya iklan: <b>${fmtMoney0(d.spend)}</b><br>CTR: ${d.ctr.toFixed(2)}%`,
         ariaFn: d => `${d.nama}: ROAS ${d.roas.toFixed(1)}x, ${d.roas >= TARGETS.roas ? "mencapai" : "belum mencapai"} target.`,
         targetVal: TARGETS.roas, targetTxt: `Target ${TARGETS.roas.toFixed(1)}x (gabungan)`,
-        W: 480, H: 250, left: 112, right: 80
+        W: 480, H: 250, left: 104, right: 62
     });
 
     drawHBar({
@@ -473,7 +491,7 @@ function drawChannelCharts(chanAgg, options = {}) {
         tipFn: d => `<strong>${d.nama}</strong> (${jenis(d)})<br>CAC: <b>${fmtMoney2(d.cac)}</b><br>Pembeli aktif: <b>${fmtNum(d.cust)}</b><br>Biaya iklan: ${fmtMoney0(d.spend)}`,
         ariaFn: d => `${d.nama}: CAC ${fmtMoney2(d.cac)}, ${d.cac <= TARGETS.cac ? "di bawah" : "melebihi"} batas.`,
         targetVal: TARGETS.cac, targetTxt: `Batas ${fmtMoney2(TARGETS.cac)} (gabungan)`,
-        W: 480, H: 250, left: 112, right: 90
+        W: 480, H: 250, left: 104, right: 70
     });
 }
 
@@ -491,7 +509,7 @@ function drawMonthlyTrend(mktRows) {
     const metric = state.mktMetric;
 
     d3.select("#title-mkt-trend").text(cfg.title);
-    const svgL = d3.select("#chart-mkt-trend");
+    const { svg: svgL, W, H } = getChartSize("#chart-mkt-trend", 1100, 290);
     svgL.selectAll("*").remove();
 
     const monthly = Array.from(
@@ -499,14 +517,19 @@ function drawMonthlyTrend(mktRows) {
         ([ym, v]) => ({ ym, ...v })
     ).sort((a, b) => a.ym.localeCompare(b.ym));
 
-    if (!monthly.length) return;
+    if (!monthly.length) {
+        svgL.append("text").attr("x", W / 2).attr("y", H / 2).attr("text-anchor", "middle")
+            .style("fill", "var(--muted)").text("Tidak ada data.");
+        return;
+    }
 
-    const W = 960, H = 245, mg = { top: 20, right: 26, bottom: 40, left: 56 };
+    const mg = { top: 18, right: 18, bottom: 38, left: 52 };
     const iW = W - mg.left - mg.right, iH = H - mg.top - mg.bottom;
     const g = svgL.append("g").attr("transform", `translate(${mg.left},${mg.top})`);
     const x = d3.scalePoint().domain(monthly.map(d => d.ym)).range([0, iW]).padding(0.3);
     const y = d3.scaleLinear().domain([0, Math.max(cfg.t * 1.15, d3.max(monthly, d => d[metric]) * 1.12)]).nice().range([iH, 0]);
-    const ticks = monthly.length > 16 ? monthly.filter((_, i) => i % 2 === 0).map(d => d.ym) : monthly.map(d => d.ym);
+    const step = iW >= 950 ? 2 : iW >= 600 ? 3 : 4;
+    const ticks = monthly.length > 14 ? monthly.filter((_, i) => i % step === 0).map(d => d.ym) : monthly.map(d => d.ym);
 
     g.append("g").attr("class", "grid").call(d3.axisLeft(y).ticks(5).tickSize(-iW).tickFormat(""));
     g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`)
@@ -608,7 +631,7 @@ function drawReturnReasons(reasonAgg) {
         fmtVal: fmtNum, fmtAxis: fmtNum,
         colorFn: () => COLORS.neutral,
         tipFn: d => `<strong>${d.nama}</strong><br>Jumlah retur: <b>${fmtNum(d.nReturns)}</b><br>Total refund: <b>${fmtMoney0(d.refund)}</b>`,
-        W: 480, H: 250, left: 150
+        W: 480, H: 250, left: 146, right: 56
     });
 }
 
@@ -653,16 +676,16 @@ function buildRefundData(retRows, supRows) {
     ).sort((a, b) => b.refund - a.refund);
 
     if (state.opsDim === "category") {
-        return { title: "Beban Refund ($) per Kategori", left: 122, data: byDim(retRows, "category") };
+        return { title: "Beban Refund ($) per Kategori", left: 112, data: byDim(retRows, "category") };
     }
     if (state.opsDim === "country") {
-        return { title: "Beban Refund ($) per Negara", left: 92, data: byDim(retRows, "country") };
+        return { title: "Beban Refund ($) per Negara", left: 90, data: byDim(retRows, "country") };
     }
     const data = Array.from(
         d3.rollup(supRows, v => ({ n: v.length, refund: d3.sum(v, d => d.refund) }), d => d.supplier),
         ([nama, v]) => ({ nama, ...v })
     ).sort((a, b) => b.refund - a.refund).slice(0, 8);
-    return { title: "Beban Refund ($) per Pemasok (Top 8)", left: 125, data };
+    return { title: "Beban Refund ($) per Pemasok (Top 8)", left: 122, data };
 }
 
 function drawRefundBurden(retRows, supRows) {
@@ -676,7 +699,7 @@ function drawRefundBurden(retRows, supRows) {
         colorFn: () => COLORS.neutral,
         extraTxt: d => totRef > 0 ? ` · ${(d.refund / totRef * 100).toFixed(0)}%` : "",
         tipFn: d => `<strong>${d.nama}</strong><br>Total refund: <b>${fmtMoney0(d.refund)}</b><br>Kasus retur: ${fmtNum(d.n)}`,
-        W: 480, H: 250, left, right: 96
+        W: 480, H: 250, left, right: 90
     });
 }
 
@@ -707,7 +730,7 @@ function drawCancelRate(salesNoChan) {
         tipFn: d => `<strong>${d.nama}</strong><br>Tingkat pembatalan: <b>${d.rate.toFixed(2)}%</b><br>Dibatalkan: ${fmtNum(d.canc)} dari ${fmtNum(d.tot)} pesanan`,
         ariaFn: d => `${d.nama}: pembatalan ${d.rate.toFixed(2)} persen.`,
         targetVal: avgCancel, targetTxt: `Rata-rata ${avgCancel.toFixed(2)}%`, refKind: "avg",
-        W: 960, H: 220, left: 118
+        W: 960, H: 220, left: 108, right: 60
     });
 }
 

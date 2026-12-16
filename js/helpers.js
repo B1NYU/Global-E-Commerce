@@ -23,8 +23,17 @@ export const REDUCED_MOTION =
 const tooltip = d3.select("#tooltip");
 
 export const moveTip = ev => {
-    const left = ev.pageX + 260 > window.innerWidth ? ev.pageX - 230 : ev.pageX + 12;
-    tooltip.style("left", left + "px").style("top", (ev.pageY - 24) + "px");
+    const tip = tooltip.node().getBoundingClientRect();
+    const gap = 12;
+    const left = ev.clientX + gap + tip.width <= window.innerWidth
+        ? ev.clientX + gap
+        : ev.clientX - tip.width - gap;
+    const top = ev.clientY + gap + tip.height <= window.innerHeight
+        ? ev.clientY + gap
+        : ev.clientY - tip.height - gap;
+
+    tooltip.style("left", Math.max(8, left) + "px")
+        .style("top", Math.max(8, top) + "px");
 };
 
 export const showTip = (ev, html) => {
@@ -36,8 +45,15 @@ export const showTip = (ev, html) => {
 export const tipAtEl = (el, html) => {
     const r = el.getBoundingClientRect();
     tooltip.style("opacity", 1).html(html);
-    const left = Math.min(r.right + window.scrollX + 8, window.scrollX + window.innerWidth - 250);
-    tooltip.style("left", left + "px").style("top", (r.top + window.scrollY) + "px");
+    const tip = tooltip.node().getBoundingClientRect();
+    const gap = 8;
+    const left = r.right + tip.width + gap <= window.innerWidth
+        ? r.right + gap
+        : r.left - tip.width - gap;
+    const top = Math.min(r.top, window.innerHeight - tip.height - gap);
+
+    tooltip.style("left", Math.max(gap, left) + "px")
+        .style("top", Math.max(gap, top) + "px");
 };
 
 export const hideTip = () => tooltip.style("opacity", 0);
@@ -91,13 +107,17 @@ export function setupStaticElements() {
 const DATA_DIR = "dataset/clean/";
 
 export async function loadData() {
-    const [salesRaw, mktRaw, retRaw, factRetRaw, prodRaw, chanRaw] = await Promise.all([
+    const [salesRaw, mktRaw, retRaw, factRetRaw, prodRaw, chanRaw, worldMap] = await Promise.all([
         d3.csv(DATA_DIR + "sales_monthly.csv"),
         d3.csv(DATA_DIR + "marketing_monthly.csv"),
         d3.csv(DATA_DIR + "returns_monthly.csv"),
         d3.csv(DATA_DIR + "fact_returns.csv"),
         d3.csv(DATA_DIR + "dim_product.csv"),
-        d3.csv(DATA_DIR + "dim_channel.csv")
+        d3.csv(DATA_DIR + "dim_channel.csv"),
+        d3.json("dataset/reference/ne_110m_admin_0_countries.geojson").catch(err => {
+            console.warn("Gagal memuat peta GeoJSON:", err);
+            return null;
+        })
     ]);
 
     const prodSupplier = new Map(prodRaw.map(d => [d.product_id, d.primary_supplier_name || "Lainnya"]));
@@ -126,7 +146,7 @@ export async function loadData() {
         refund: +d.refund_amount_usd || 0
     }));
 
-    return { sales, marketing, returns, supplierReturns, paid };
+    return { sales, marketing, returns, supplierReturns, paid, worldMap };
 }
 
 // ---------- Hitung KPI ----------
@@ -214,8 +234,7 @@ export function renderKPI(cards) {
     box.html("");
 
     if (state.tab === "ringkasan") {
-        const sec = box.append("div").attr("class", "kpi-group");
-        sec.append("h2").text("Indikator Utama");
+        const sec = box.append("div").attr("class", "kpi-group kpi-group-dashboard");
         const grid = sec.append("div").attr("class", "kpi-grid")
             .style("--cols", Math.min(cards.length, 3));
         cards.forEach(c => renderCard(grid, c));
@@ -245,6 +264,28 @@ export function updateKPIUtama(salesRows, mktRows, displayedIds = null) {
     return cards;
 }
 
+// ---------- Ukuran kontainer grafik ----------
+/**
+ * Mengukur ukuran kontainer .chart-scroll memakai clientWidth/clientHeight
+ * agar tetap akurat saat CSS zoom aktif, lalu menyetel viewBox SVG.
+ */
+export function getChartSize(svgSelector, fallbackW = 480, fallbackH = 260) {
+    const svg = d3.select(svgSelector);
+    const node = svg.node();
+    if (!node) return { svg, W: fallbackW, H: fallbackH };
+
+    const wrap = node.closest(".chart-scroll") || node.parentElement;
+    const rawW = wrap ? wrap.clientWidth : 0;
+    const rawH = wrap ? wrap.clientHeight : 0;
+    const minW = parseFloat(getComputedStyle(node).minWidth) || 0;
+
+    const W = rawW > 0 ? Math.max(260, Math.round(minW), rawW) : fallbackW;
+    const H = rawH > 0 ? Math.max(180, rawH) : fallbackH;
+
+    svg.attr("viewBox", `0 0 ${W} ${H}`);
+    return { svg, W, H };
+}
+
 // ---------- Grafik batang horizontal ----------
 /* ============================================================
    ui/hbar.js — helper grafik batang horizontal (dipakai banyak tab)
@@ -257,30 +298,33 @@ export function drawHBar({
     targetVal, targetTxt, refKind = "target",
     W = 480, H = 250, left = 122, right = 76
 }) {
-    const svg = d3.select(svgId);
+    const { svg, W: calcW, H: calcH } = getChartSize(svgId, W, H);
     svg.selectAll("*").remove();
 
     if (!data.length) {
-        svg.append("text").attr("x", W / 2).attr("y", H / 2)
-            .attr("text-anchor", "middle").style("fill", "#748897").style("font-size", "13px")
+        svg.append("text").attr("x", calcW / 2).attr("y", calcH / 2)
+            .attr("text-anchor", "middle").style("fill", "var(--muted)").style("font-size", "13px")
             .text("Tidak ada data.");
         return;
     }
 
-    const m = { top: 20, right, bottom: 28, left };
-    const iW = W - m.left - m.right;
-    const iH = H - m.top - m.bottom;
+    const hasTarget = targetVal !== undefined && targetVal !== null;
+    const safeLeft = Math.min(left, Math.floor(calcW * 0.36));
+    const m = { top: hasTarget ? 20 : 8, right, bottom: 24, left: safeLeft };
+    const iW = calcW - m.left - m.right;
+    const iH = calcH - m.top - m.bottom;
     const g = svg.append("g").attr("transform", `translate(${m.left},${m.top})`);
 
-    const y = d3.scaleBand().domain(data.map(d => d[labelKey])).range([0, iH]).padding(0.28);
+    const y = d3.scaleBand().domain(data.map(d => d[labelKey])).range([0, iH]).padding(0.22);
     const maxD = d3.max(data, d => d[valKey]) || 1;
     const maxX = targetVal ? Math.max(maxD * 1.05, targetVal * 1.12) : maxD * 1.05;
-    const x = d3.scaleLinear().domain([0, maxX]).nice().range([0, iW]);
+    const xTicks = Math.max(2, Math.min(8, Math.floor(iW / 70)));
+    const x = d3.scaleLinear().domain([0, maxX]).nice(xTicks).range([0, iW]);
 
     // Grid & sumbu
-    g.append("g").attr("class", "grid").call(d3.axisBottom(x).ticks(5).tickSize(iH).tickFormat(""));
+    g.append("g").attr("class", "grid").call(d3.axisBottom(x).ticks(xTicks).tickSize(iH).tickFormat(""));
     g.append("g").attr("class", "axis").attr("transform", `translate(0,${iH})`)
-        .call(d3.axisBottom(x).ticks(5).tickFormat(fmtAxis || fmtVal));
+        .call(d3.axisBottom(x).ticks(xTicks).tickFormat(fmtAxis || fmtVal));
     g.append("g").attr("class", "axis")
         .call(d3.axisLeft(y).tickSize(0).tickPadding(8)).select(".domain").remove();
 
@@ -296,13 +340,13 @@ export function drawHBar({
 
     bars
         .on("mouseenter", function (ev, d) {
-            d3.select(this).attr("stroke", "#18364b").attr("stroke-width", 1.5);
+            d3.select(this).attr("stroke", "var(--accent-gold)").attr("stroke-width", 1.5);
             showTip(ev, tipFn(d));
         })
         .on("mousemove", moveTip)
         .on("mouseleave", function () { d3.select(this).attr("stroke", "none"); hideTip(); })
         .on("focus", function (ev, d) {
-            d3.select(this).attr("stroke", "#18364b").attr("stroke-width", 2.5);
+            d3.select(this).attr("stroke", "var(--accent-gold)").attr("stroke-width", 2.5);
             tipAtEl(this, tipFn(d));
         })
         .on("blur", function () { d3.select(this).attr("stroke", "none"); hideTip(); });
@@ -310,13 +354,22 @@ export function drawHBar({
     bars.transition().duration(REDUCED_MOTION ? 0 : 420).attr("width", d => Math.max(0, x(d[valKey])));
 
     // Garis acuan digambar SEBELUM label nilai agar label (berhalo putih) tetap terbaca
-    if (targetVal !== undefined && targetVal !== null) {
+    if (hasTarget) {
         const tx = x(targetVal);
         const cls = refKind === "avg" ? "avg" : "";
+        let labelAnchor = "middle";
+        let labelX = tx;
+        if (tx < 65) {
+            labelAnchor = "start";
+            labelX = Math.max(0, tx);
+        } else if (tx > iW - 65) {
+            labelAnchor = "end";
+            labelX = Math.min(iW, tx);
+        }
         g.append("line").attr("class", "target-line " + cls)
             .attr("x1", tx).attr("x2", tx).attr("y1", -4).attr("y2", iH);
         g.append("text").attr("class", "target-label " + cls)
-            .attr("x", tx).attr("y", -8).attr("text-anchor", "middle").text(targetTxt);
+            .attr("x", labelX).attr("y", -8).attr("text-anchor", labelAnchor).text(targetTxt);
     }
 
     // Label nilai di ujung batang
