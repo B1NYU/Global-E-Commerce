@@ -728,3 +728,13 @@ rect.bar { rx:6px; }
 .year-reset { min-height: 36px; border-radius: 99px; font-size: 12px; font-weight: 500; }
 .year-reset { padding: 6px 16px; color: var(--trend); background: #141a36; border-color: #3c4a94; box-shadow: 0 0 16px #4d6bff55; }
 .year-reset:hover { background: var(--blue); color: #fff; }
+
+/* ---------- Drill-down bulan & cross-filter ---------- */
+.month-picker { position: relative; }
+.month-picker summary { list-style: none; cursor: pointer; padding: 8px 16px; font-size: 12px; border: 1px solid #333d6e; border-radius: 99px; background: #141a36; }
+.month-picker summary::after { content: " ▾"; }
+.month-picker > div { position: absolute; right: 0; top: calc(100% + 6px); z-index: 100; width: 220px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding: 10px; background: #141a36; border: 1px solid #3c4a94; border-radius: 16px; }
+.month-picker button[aria-pressed="true"] { background: var(--blue); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { background: var(--ok-bg); border-color: var(--ok); font-size: 11.5px; }
+rect.bar, #chart-kpi-status path, #chart-tx-segment rect, .ocr-map-market, .chart-box circle { cursor: pointer; }

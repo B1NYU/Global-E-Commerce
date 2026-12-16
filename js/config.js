@@ -2,7 +2,7 @@
 export const TARGETS = { gpm: 34.2, aov: 540, ocr: 88.7, ret: 6.7, roas: 15.1, cac: 40.6, ctr: 3.0 };
 
 // Warna status: satu arti di seluruh dashboard
-export const COLORS = { ok: "#4d7cff", bad: "#f0a45d", neutral: "#8b6cff", dim: "#333d6e", trend: "#8fa8ff" };
+export const COLORS = { ok: "#4d7cff", bad: "#f0a45d", neutral: "#4d7cff", dim: "#333d6e", trend: "#8fa8ff" };
 
 // Definisi tiap KPI. hi = true berarti makin tinggi makin baik.
 export const KPI_SPEC = {

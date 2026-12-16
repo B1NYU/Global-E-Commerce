@@ -1,3 +1,4 @@
+import { applyFilters, initFilters } from "./filters.js";
 import { TAB_META, LABEL_CHANNEL, state } from "./config.js";
 import { setupStaticElements, loadData, hideTip } from "./helpers.js";
 import { renderRingkasan, renderTransaksi, renderPemasaran, renderOperasional } from "./tabs.js";
@@ -85,13 +86,13 @@ function createRenderer(db) {
         const ctx = {
             db,
             worldMap: db.worldMap,
-            salesFull: db.sales,
-            salesNoCat: db.sales,
-            salesNoChan: db.sales,
-            mktFull: db.marketing,
-            mktNoChan: db.marketing,
-            retFiltered: db.returns,
-            supFiltered: db.supplierReturns
+            salesFull: applyFilters(db.sales),
+            salesNoCat: applyFilters(db.sales),
+            salesNoChan: applyFilters(db.sales),
+            mktFull: applyFilters(db.marketing),
+            mktNoChan: applyFilters(db.marketing),
+            retFiltered: applyFilters(db.returns),
+            supFiltered: applyFilters(db.supplierReturns)
         };
 
         TAB_RENDERERS[state.tab](ctx);
@@ -132,14 +133,6 @@ function bindChartFilters(render) {
     });
 }
 
-function bindYearReset(render) {
-    d3.select("#reset-year-filters").on("click", () => {
-        state.year = "Semua";
-        d3.select("#selYear").property("value", "Semua");
-        render();
-    });
-}
-
 function bindNavigation(render) {
     d3.selectAll(".nav-btn").on("click", function () {
         state.tab = this.dataset.tab;
@@ -168,7 +161,7 @@ function bindToggles(render) {
 
 function bindEvents(render) {
     bindChartFilters(render);
-    bindYearReset(render);
+    initFilters(render);
     bindNavigation(render);
     bindToggles(render);
 
